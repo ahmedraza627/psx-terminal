@@ -1,103 +1,93 @@
 {
-  "sessionDate": "2026-11-30",
+  "sessionDate": "2026-12-01",
   "kse100": {
-    "close": 176739.16,
-    "changePct": -0.52
+    "close": 177581.48,
+    "changePct": 0.48
   },
   "sbpRate": 12.0,
   "liquiditySweeps": [],
   "rsLeaders": [
     {
-      "ticker": "TREET",
-      "close": 28.55,
-      "mansfieldRs": 6.38,
-      "volZScore": 3.44,
-      "rvol": 2.5,
-      "trendStretchPct": 18.55,
-      "poc": 28.16,
-      "stopLoss": 26.26,
-      "target": 31.98
+      "ticker": "TRG",
+      "close": 56.15,
+      "mansfieldRs": 2.28,
+      "volZScore": 6.52,
+      "rvol": 4.32,
+      "trendStretchPct": 3.62,
+      "poc": 56.26,
+      "stopLoss": 53.3,
+      "target": 62.89
     },
     {
-      "ticker": "BAHL",
-      "close": 166.43,
-      "mansfieldRs": -1.64,
-      "volZScore": 1.4,
-      "rvol": 2.03,
-      "trendStretchPct": 6.3,
-      "poc": 167.06,
-      "stopLoss": 159.96,
-      "target": 186.4
-    },
-    {
-      "ticker": "BAFL",
-      "close": 59.67,
-      "mansfieldRs": -2.13,
-      "volZScore": 8.37,
-      "rvol": 3.5,
-      "trendStretchPct": 3.51,
-      "poc": 60.14,
-      "stopLoss": 57.42,
-      "target": 66.83
-    },
-    {
-      "ticker": "MCB",
-      "close": 403.27,
-      "mansfieldRs": -2.27,
-      "volZScore": 2.4,
-      "rvol": 2.76,
-      "trendStretchPct": 2.9,
-      "poc": 408.27,
-      "stopLoss": 392.28,
-      "target": 451.66
-    },
-    {
-      "ticker": "HBL",
-      "close": 302.69,
-      "mansfieldRs": -2.29,
-      "volZScore": 1.45,
-      "rvol": 1.77,
-      "trendStretchPct": 1.4,
-      "poc": 314.61,
-      "stopLoss": 292.64,
-      "target": 339.01
+      "ticker": "UBL",
+      "close": 424.99,
+      "mansfieldRs": -3.25,
+      "volZScore": 1.48,
+      "rvol": 1.83,
+      "trendStretchPct": 0.83,
+      "poc": 443.3,
+      "stopLoss": 409.93,
+      "target": 475.99
     }
   ],
-  "carryTraps": [
-    {
-      "ticker": "AGP",
-      "spotClose": 154.62,
-      "futClose": 157.0,
-      "mansfieldRs": -1.75,
-      "annualizedCarryPct": 22.47
-    },
-    {
-      "ticker": "MTL",
-      "spotClose": 298.57,
-      "futClose": 303.0,
-      "mansfieldRs": -1.02,
-      "annualizedCarryPct": 21.66
-    }
-  ],
+  "carryTraps": [],
   "suppressedCarryTraps": [],
   "institutionalSetups": [],
   "distributionAlerts": [
     {
-      "ticker": "OGDC",
-      "sector": "Energy",
-      "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -854M over the window) while price moved +0.3% in 20 sessions on 0.57x volume.",
-      "sellStreak": 6,
-      "instNetPkr": -853558776.84,
-      "ret20dPct": 0.35,
+      "ticker": "ARMG",
+      "sector": "Investment Banks",
+      "alert": "RETAIL-CHASED EXTENSION",
+      "detail": "Retail net bought PKR +2,250M while institutions sold PKR -290M; price ran +303.0% in 20 sessions on 1.25x volume.",
+      "sellStreak": 4,
+      "instNetPkr": -289718823.68,
+      "ret20dPct": 303.0,
+      "seasonality": {
+        "status": "WATCH",
+        "coverage": "SECTOR",
+        "month": "Nov",
+        "tailwind": false,
+        "winRate60Pct": 58.08,
+        "avgForward60Pct": 14.68,
+        "rangePositionPct": null
+      },
+      "score": 192.8
+    },
+    {
+      "ticker": "LEUL",
+      "sector": "Leather",
+      "alert": "RETAIL-CHASED EXTENSION",
+      "detail": "Retail net bought PKR +2,250M while institutions sold PKR -290M; price ran +184.3% in 20 sessions on 1.96x volume.",
+      "sellStreak": 4,
+      "instNetPkr": -289718823.68,
+      "ret20dPct": 184.28,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
         "month": "Nov",
         "tailwind": false,
-        "winRate60Pct": 75.0,
-        "avgForward60Pct": 9.14,
-        "rangePositionPct": 80.82
+        "winRate60Pct": 58.82,
+        "avgForward60Pct": 13.53,
+        "rangePositionPct": 100.0
+      },
+      "score": 136.9
+    },
+    {
+      "ticker": "TRG",
+      "sector": "Tech",
+      "alert": "INSTITUTIONAL DISTRIBUTION",
+      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -523M over the window) while price moved +8.2% in 20 sessions on 3.68x volume.",
+      "sellStreak": 6,
+      "instNetPkr": -523309308.27,
+      "ret20dPct": 8.25,
+      "seasonality": {
+        "status": "EXTENDED / WAIT PULLBACK",
+        "coverage": "TICKER",
+        "month": "Nov",
+        "tailwind": false,
+        "winRate60Pct": 50.0,
+        "avgForward60Pct": 17.84,
+        "rangePositionPct": 17.99
       },
       "score": 113.0
     },
@@ -105,10 +95,10 @@
       "ticker": "MARI",
       "sector": "Energy",
       "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -854M over the window) while price moved +13.7% in 20 sessions on 0.25x volume.",
+      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -914M over the window) while price moved +11.3% in 20 sessions on 0.28x volume.",
       "sellStreak": 6,
-      "instNetPkr": -853558776.84,
-      "ret20dPct": 13.71,
+      "instNetPkr": -913800293.37,
+      "ret20dPct": 11.35,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
@@ -137,55 +127,18 @@
       },
       "diversifyKey": "stale",
       "score": 80.0
-    },
-    {
-      "ticker": "FABLSC",
-      "sector": "\u2014",
-      "alert": "STALE / NON-TRADED",
-      "detail": "No volume on the session (last traded 2026-11-26); a setup cannot be entered or exited in a tape this thin.",
-      "sellStreak": 0,
-      "instNetPkr": 0.0,
-      "ret20dPct": null,
-      "seasonality": {
-        "status": "NO COVERAGE",
-        "month": "Nov",
-        "tailwind": false,
-        "winRate60Pct": null,
-        "avgForward60Pct": null
-      },
-      "diversifyKey": "stale",
-      "score": 80.0
-    },
-    {
-      "ticker": "TSPL",
-      "sector": "Power",
-      "alert": "RETAIL-CHASED EXTENSION",
-      "detail": "Retail net bought PKR +223M while institutions sold PKR -196M; price ran +40.8% in 20 sessions on 0.70x volume.",
-      "sellStreak": 1,
-      "instNetPkr": -196369327.96,
-      "ret20dPct": 40.77,
-      "seasonality": {
-        "status": "OFF-SEASON",
-        "coverage": "TICKER",
-        "month": "Nov",
-        "tailwind": false,
-        "winRate60Pct": 58.82,
-        "avgForward60Pct": 18.84,
-        "rangePositionPct": 100.0
-      },
-      "score": 58.9
     }
   ],
   "institutionalDesk": {
-    "flowSession": "2026-11-27",
+    "flowSession": "2026-11-30",
     "flowSessions": 10,
     "sectorsTracked": 10,
-    "institutionalNetPkr": -4568186511.75,
+    "institutionalNetPkr": -8924987955.2,
     "catalystWindowDays": 60,
     "catalystEvents": 11,
     "rightsTracked": 0,
     "seasonalityMonth": "Nov",
-    "macroBreadthPct": 33.3,
+    "macroBreadthPct": 27.6,
     "macroBreadthFloorPct": 40.0,
     "strategyTags": [
       "LoR TRAP",
