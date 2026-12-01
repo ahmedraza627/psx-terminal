@@ -160,6 +160,23 @@ def test_ledger_logs_desk_alerts_as_avoid_calls(tmp_path):
     assert "free float" in entries[0]["notes"]
 
 
+def test_ledger_logs_the_desk_setup_board_as_buy_calls(tmp_path):
+    conn = _ledger_conn()
+    conn.execute("INSERT INTO psx_daily_eod VALUES ('27NOV2026', 'AGP', 308.0)")
+    out = tmp_path / "history.json"
+    setups = [{"ticker": "AGP", "strategy": "FIPI/LIPI ABSORPTION", "close": 308.0,
+               "entryZone": {"low": 302.0, "high": 308.0}, "invalidationPrice": 292.0}]
+
+    log_signals(conn, conn.cursor(), "27NOV2026", setups, [], out)
+    entries = json.loads(out.read_text(encoding="utf-8"))["entries"]
+    assert len(entries) == 1
+    buy = entries[0]
+    assert buy["call"] == "BUY" and buy["label"] == "FIPI/LIPI ABSORPTION"
+    assert buy["entry"] == 302.0 and buy["stop"] == 292.0
+    assert buy["target"] == round(308.0 * 1.12, 2)
+    assert buy["latestClose"] == 308.0
+
+
 def test_ledger_retires_legacy_carry_trap_avoids(tmp_path):
     conn = _ledger_conn()
     out = tmp_path / "history.json"

@@ -4,10 +4,12 @@
 is rebuilt from the tape on every run, so a fresh (CI) store re-seeds itself from
 the committed ledger instead of truncating it.
 
-AVOID calls come from the institutional desk's distribution/extension board, so
-the ledger and the main desk always read the same names. Legacy DFX carry-trap
-AVOIDs are retired: a carry trap without institutional distribution or extension
-confirmation is noise the desk no longer publishes.
+The ledger mirrors the front desk's two published boards exactly: the session's
+Top 5 institutional setups are the BUY calls and the 5 `distributionAlerts` are
+the AVOID calls. A name on the BUY board owns the session, so it is never logged
+as an AVOID on the same session. Legacy DFX carry-trap AVOIDs are retired: a
+carry trap without institutional distribution or extension confirmation is noise
+the desk no longer publishes.
 """
 from __future__ import annotations
 
@@ -82,31 +84,43 @@ def _seed_from_ledger(cur: sqlite3.Cursor, out: Path,
     return seeded
 
 
+def _buy_row(session: str, item: dict) -> tuple:
+    """One BUY insert from a desk setup, or a raw sweep/leader the re-seed replays.
+
+    A six-layer setup carries an entry zone and an invalidation price, a raw sweep
+    carries poc/stopLoss; both collapse onto the ledger's entry/stop/target so the
+    audited row is the board the desk actually published.
+    """
+    close = item.get("close") or 0.0
+    zone = item.get("entryZone") or {}
+    poc = item.get("poc") or zone.get("low")
+    label = (item.get("strategy") or item.get("label")
+             or ("LIQUIDITY SWEEP BUY" if "stopLoss" in item else "RS ACCUMULATION WATCH"))
+    return (session, item["ticker"], "BUY", label, poc or close,
+            item.get("invalidationPrice") or item.get("stopLoss") or round(close * 0.93, 2),
+            item.get("target") or round(close * 1.12, 2), poc, item.get("volZScore"),
+            item.get("mansfieldRs"), None, int(bool(item.get("directorFootprint"))), None)
+
+
 def log_signals(conn: sqlite3.Connection, cur: sqlite3.Cursor, session: str, buys: list[dict],
                 alerts: list[dict], out: Path,
                 exclude: set[tuple[str, str]] | None = None) -> int:
     """Upsert today's calls, then rewrite history.json with live P&L for every past call.
 
-    `alerts` are the institutional desk's AVOID calls (distribution, extension,
-    free-float unloading, LoR premium, dead capital, stale tape), so the ledger
-    mirrors the main desk. `exclude` names (session, ticker) pairs a same-session
-    BUY setup overrides: they are dropped from the store, from the re-seed and
-    from the ledger. Legacy carry-trap AVOIDs are purged from the store.
+    `buys` are the desk's Top 5 institutional setups and `alerts` its 5
+    distribution/extension AVOID calls, so the ledger mirrors both front-desk
+    boards. `exclude` names (session, ticker) pairs a same-session BUY setup
+    overrides: they are dropped from the store, from the re-seed and from the
+    ledger. Legacy carry-trap AVOIDs are purged from the store.
     """
     exclude = exclude or set()
     _prepare(cur)
     seeded = _seed_from_ledger(cur, out, exclude)
     for item in buys:
-        close = item["close"]
-        cur.execute(INSERT, (session, item["ticker"], "BUY",
-                             item.get("label") or ("LIQUIDITY SWEEP BUY" if "stopLoss" in item
-                                                   else "RS ACCUMULATION WATCH"),
-                             item["poc"] or close, item.get("stopLoss") or round(close * 0.93, 2),
-                             item.get("target") or round(close * 1.12, 2), item["poc"], item.get("volZScore"),
-                             item["mansfieldRs"], None, int(bool(item.get("directorFootprint"))), None))
+        cur.execute(INSERT, _buy_row(session, item))
     for item in alerts:
         if (session, item["ticker"]) in exclude:
-            continue
+            continue  # a same-session BUY setup owns the name; never a duplicate AVOID
         cur.execute(INSERT, (session, item["ticker"], "AVOID",
                              item.get("alert") or "INSTITUTIONAL DISTRIBUTION",
                              item.get("close"), None, None, None, None, None, None, 0,

@@ -360,7 +360,6 @@ def main() -> dict:
     scrape_disclosures(conn, sorted({row["ticker"] for row in rows}))
     for item in sweeps:
         item["directorFootprint"] = calc_director_footprint(cur, item["ticker"], item["close"], item["poc"])["directorFootprint"]
-    watch = [] if sweeps else [lead for lead in leaders if lead["mansfieldRs"] >= 8.0]
     season, season_month, sector_season = load_seasonality(SEASONALITY_PATH)
     breadth = (sum(1 for m in metrics.values() if m.get("aboveSma50")) / len(metrics) * 100
                if metrics else None)
@@ -373,25 +372,30 @@ def main() -> dict:
                                       sector_season=sector_season)
     traps, suppressed = reconcile_traps(traps, setups)
     desk["carryTrapsSuppressed"] = len(suppressed)
-    # The ledger's AVOID calls are the desk's own distribution/extension board -
-    # never the raw carry-trap fence, which the desk only publishes as context.
-    # The desk's AVOID board outranks a raw sweep: a name flagged as distributing or
-    # extended is not a BUY on the same session.
-    alert_tickers = {row["ticker"] for row in alerts}
-    buys = [row for row in sweeps + watch if row["ticker"] not in alert_tickers]
-    active = {row["ticker"] for row in setups} | {row["ticker"] for row in buys}
-    ledger_alerts = []
+    # The ledger mirrors the front desk's two published boards exactly: the session's
+    # Top 5 institutional setups are the BUY calls and its 5 distributionAlerts are the
+    # AVOID calls - never the raw sweep/leader lists or the carry-trap fence, which the
+    # desk only publishes as context. One row per ticker per side, and a name on the BUY
+    # board owns the session: it is never logged as an AVOID on that same session.
+    ledger_buys, buy_tickers = [], set()
+    for row in setups:
+        if row["ticker"] in buy_tickers:
+            continue  # deduplicated per session/side
+        buy_tickers.add(row["ticker"])
+        ledger_buys.append({**row, "mansfieldRs": (metrics.get(row["ticker"]) or {}).get("mansfieldRs")})
+    ledger_alerts, avoid_tickers = [], set()
     for row in alerts:
-        if row["ticker"] in active:
-            continue  # a live setup/position owns the name on this session
+        if row["ticker"] in buy_tickers or row["ticker"] in avoid_tickers:
+            continue  # BUY setup conflict, or the ticker already has its strongest alert
+        avoid_tickers.add(row["ticker"])
         close = (metrics.get(row["ticker"]) or {}).get("close") or session_close(cur, session, row["ticker"])
         ledger_alerts.append({"ticker": row["ticker"], "alert": row["alert"],
                               "close": close, "detail": row.get("detail")})
     if len(ledger_alerts) != len(alerts):
-        LOG.info("ledger AVOID calls: %d of %d desk alerts (setup/position conflicts suppressed)",
+        LOG.info("ledger AVOID calls: %d of %d desk alerts (same-session BUY setup or duplicate suppressed)",
                  len(ledger_alerts), len(alerts))
-    excluded = {(session, row["ticker"]) for row in setups} | {(session, row["ticker"]) for row in buys}
-    audited = log_signals(conn, cur, session, buys, ledger_alerts, HISTORY_PATH, exclude=excluded)
+    excluded = {(session, ticker) for ticker in buy_tickers}
+    audited = log_signals(conn, cur, session, ledger_buys, ledger_alerts, HISTORY_PATH, exclude=excluded)
     payload = {"sessionDate": session_date.isoformat(), "kse100": index_snapshot(), "sbpRate": SBP_RATE_PCT,
                "liquiditySweeps": sweeps, "rsLeaders": leaders, "carryTraps": traps,
                "suppressedCarryTraps": suppressed,
