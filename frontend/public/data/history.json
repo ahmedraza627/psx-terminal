@@ -1,6 +1,6 @@
 {
-  "sessionDate": "2026-12-01",
-  "generatedAt": "2026-12-01T12:57:20.403696+00:00",
+  "sessionDate": "2026-12-02",
+  "generatedAt": "2026-12-02T19:42:22.852957+00:00",
   "entries": [
     {
       "date": "30 Nov 2026",
@@ -10,8 +10,8 @@
       "entry": 18.37,
       "stop": null,
       "target": null,
-      "latestClose": 20.21,
-      "pnlPct": -10.02,
+      "latestClose": 22.23,
+      "pnlPct": -21.01,
       "status": "AVOID FAILED",
       "notes": "Retail net bought PKR +223M while institutions sold PKR -196M; price ran +40.8% in 20 sessions on 0.70x volume."
     },
@@ -23,8 +23,8 @@
       "entry": 307.86,
       "stop": null,
       "target": null,
-      "latestClose": 308.78,
-      "pnlPct": -0.3,
+      "latestClose": 308.48,
+      "pnlPct": -0.2,
       "status": "AVOID FAILED",
       "notes": "Insurance + mutual funds net sold 6 straight sessions (PKR -854M over the window) while price moved +0.3% in 20 sessions on 0.57x volume."
     },
@@ -36,8 +36,8 @@
       "entry": 718.14,
       "stop": null,
       "target": null,
-      "latestClose": 725.36,
-      "pnlPct": -1.01,
+      "latestClose": 719.88,
+      "pnlPct": -0.24,
       "status": "AVOID FAILED",
       "notes": "Insurance + mutual funds net sold 6 straight sessions (PKR -854M over the window) while price moved +13.7% in 20 sessions on 0.25x volume."
     },
@@ -75,8 +75,8 @@
       "entry": 220.79,
       "stop": 211.61,
       "target": 248.04,
-      "latestClose": 218.87,
-      "pnlPct": -0.87,
+      "latestClose": 220.01,
+      "pnlPct": -0.35,
       "status": "IN PLAY",
       "notes": "LIQUIDITY SWEEP BUY \u00b7 POC 220.79 \u00b7 Vol Z 2.40 \u00b7 Mansfield RS +15.35%"
     },
@@ -88,8 +88,8 @@
       "entry": 166.73,
       "stop": 162.66,
       "target": 190.28,
-      "latestClose": 167.37,
-      "pnlPct": 0.38,
+      "latestClose": 166.47,
+      "pnlPct": -0.16,
       "status": "IN PLAY",
       "notes": "LIQUIDITY SWEEP BUY \u00b7 POC 166.73 \u00b7 Vol Z 3.12 \u00b7 Mansfield RS +13.42%"
     },
@@ -101,8 +101,8 @@
       "entry": 99.53,
       "stop": 89.14,
       "target": 107.51,
-      "latestClose": 97.94,
-      "pnlPct": -1.6,
+      "latestClose": 95.7,
+      "pnlPct": -3.85,
       "status": "IN PLAY",
       "notes": "LIQUIDITY SWEEP BUY \u00b7 POC 99.53 \u00b7 Vol Z 5.42 \u00b7 Mansfield RS +12.12%"
     },
@@ -114,8 +114,8 @@
       "entry": 54.55,
       "stop": 51.17,
       "target": 60.77,
-      "latestClose": 56.15,
-      "pnlPct": 2.93,
+      "latestClose": 55.0,
+      "pnlPct": 0.82,
       "status": "IN PLAY",
       "notes": "LIQUIDITY SWEEP BUY \u00b7 POC 54.55 \u00b7 Vol Z 1.80 \u00b7 Mansfield RS +11.80%"
     },
@@ -127,8 +127,8 @@
       "entry": 122.4,
       "stop": 110.0,
       "target": 130.84,
-      "latestClose": 117.93,
-      "pnlPct": -3.65,
+      "latestClose": 115.81,
+      "pnlPct": -5.38,
       "status": "IN PLAY",
       "notes": "LIQUIDITY SWEEP BUY \u00b7 POC 122.40 \u00b7 Vol Z 1.68 \u00b7 Mansfield RS +10.82%"
     },
@@ -140,10 +140,75 @@
       "entry": 304.51,
       "stop": 286.65,
       "target": 345.22,
-      "latestClose": 301.77,
-      "pnlPct": -0.9,
+      "latestClose": 299.03,
+      "pnlPct": -1.8,
       "status": "IN PLAY",
       "notes": "RS ACCUMULATION WATCH \u00b7 POC 304.51 \u00b7 Vol Z 1.73 \u00b7 Mansfield RS +9.00%"
+    },
+    {
+      "date": "02 Dec 2026",
+      "ticker": "TSPL",
+      "call": "AVOID",
+      "label": "RETAIL-CHASED EXTENSION",
+      "entry": 22.23,
+      "stop": null,
+      "target": null,
+      "latestClose": 22.23,
+      "pnlPct": 0.0,
+      "status": "IN PLAY",
+      "notes": "Retail net bought PKR +483M while institutions sold PKR -377M; price ran +66.9% in 20 sessions on 1.10x volume."
+    },
+    {
+      "date": "02 Dec 2026",
+      "ticker": "SYS",
+      "call": "AVOID",
+      "label": "INSTITUTIONAL DISTRIBUTION",
+      "entry": 116.87,
+      "stop": null,
+      "target": null,
+      "latestClose": 116.87,
+      "pnlPct": 0.0,
+      "status": "IN PLAY",
+      "notes": "Insurance + mutual funds net sold 6 straight sessions (PKR -524M over the window) while price moved +6.8% in 20 sessions on 3.63x volume."
+    },
+    {
+      "date": "02 Dec 2026",
+      "ticker": "PTC",
+      "call": "AVOID",
+      "label": "INSTITUTIONAL DISTRIBUTION",
+      "entry": 44.56,
+      "stop": null,
+      "target": null,
+      "latestClose": 44.56,
+      "pnlPct": 0.0,
+      "status": "IN PLAY",
+      "notes": "Insurance + mutual funds net sold 6 straight sessions (PKR -524M over the window) while price moved -1.0% in 20 sessions on 5.95x volume."
+    },
+    {
+      "date": "02 Dec 2026",
+      "ticker": "FABLSC",
+      "call": "AVOID",
+      "label": "STALE / NON-TRADED",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "latestClose": null,
+      "pnlPct": 0.0,
+      "status": "IN PLAY",
+      "notes": "No volume on the session (last traded 2026-11-26); a setup cannot be entered or exited in a tape this thin."
+    },
+    {
+      "date": "02 Dec 2026",
+      "ticker": "AGLNCPS",
+      "call": "AVOID",
+      "label": "STALE / NON-TRADED",
+      "entry": null,
+      "stop": null,
+      "target": null,
+      "latestClose": null,
+      "pnlPct": 0.0,
+      "status": "IN PLAY",
+      "notes": "No volume on the session (last traded 2026-11-25); a setup cannot be entered or exited in a tape this thin."
     },
     {
       "date": "01 Dec 2026",
@@ -153,9 +218,9 @@
       "entry": 56.15,
       "stop": null,
       "target": null,
-      "latestClose": 56.15,
-      "pnlPct": 0.0,
-      "status": "IN PLAY",
+      "latestClose": 55.0,
+      "pnlPct": 2.05,
+      "status": "AVOID WORKED",
       "notes": "Insurance + mutual funds net sold 6 straight sessions (PKR -524M over the window) while price moved +8.2% in 20 sessions on 3.68x volume."
     },
     {
@@ -166,9 +231,9 @@
       "entry": 725.36,
       "stop": null,
       "target": null,
-      "latestClose": 725.36,
-      "pnlPct": 0.0,
-      "status": "IN PLAY",
+      "latestClose": 719.88,
+      "pnlPct": 0.76,
+      "status": "AVOID WORKED",
       "notes": "Insurance + mutual funds net sold 6 straight sessions (PKR -915M over the window) while price moved +11.3% in 20 sessions on 0.28x volume."
     },
     {
@@ -179,9 +244,9 @@
       "entry": 198.06,
       "stop": null,
       "target": null,
-      "latestClose": 198.06,
-      "pnlPct": 0.0,
-      "status": "IN PLAY",
+      "latestClose": 178.25,
+      "pnlPct": 10.0,
+      "status": "AVOID WORKED",
       "notes": "Retail net bought PKR +2,251M while institutions sold PKR -290M; price ran +184.3% in 20 sessions on 1.96x volume."
     },
     {
@@ -192,9 +257,9 @@
       "entry": 205.25,
       "stop": null,
       "target": null,
-      "latestClose": 205.25,
-      "pnlPct": 0.0,
-      "status": "IN PLAY",
+      "latestClose": 184.73,
+      "pnlPct": 10.0,
+      "status": "AVOID WORKED",
       "notes": "Retail net bought PKR +2,251M while institutions sold PKR -290M; price ran +303.0% in 20 sessions on 1.25x volume."
     },
     {

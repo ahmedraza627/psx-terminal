@@ -1,33 +1,55 @@
 {
-  "sessionDate": "2026-12-01",
+  "sessionDate": "2026-12-02",
   "kse100": {
-    "close": 177581.48,
-    "changePct": 0.48
+    "close": 177094.88,
+    "changePct": -0.27
   },
   "sbpRate": 12.0,
   "liquiditySweeps": [],
   "rsLeaders": [
     {
-      "ticker": "TRG",
-      "close": 56.15,
-      "mansfieldRs": 2.28,
-      "volZScore": 6.52,
-      "rvol": 4.32,
-      "trendStretchPct": 3.62,
-      "poc": 56.26,
-      "stopLoss": 53.3,
-      "target": 62.89
+      "ticker": "BAFL",
+      "close": 59.87,
+      "mansfieldRs": 9.49,
+      "volZScore": 1.27,
+      "rvol": 1.94,
+      "trendStretchPct": 3.67,
+      "poc": 60.14,
+      "stopLoss": 57.79,
+      "target": 67.05
+    },
+    {
+      "ticker": "MCB",
+      "close": 404.79,
+      "mansfieldRs": 9.31,
+      "volZScore": 2.02,
+      "rvol": 2.33,
+      "trendStretchPct": 3.22,
+      "poc": 405.75,
+      "stopLoss": 395.6,
+      "target": 453.36
+    },
+    {
+      "ticker": "AKBL",
+      "close": 115.81,
+      "mansfieldRs": 7.91,
+      "volZScore": 1.65,
+      "rvol": 1.95,
+      "trendStretchPct": 4.76,
+      "poc": 120.16,
+      "stopLoss": 110.59,
+      "target": 129.71
     },
     {
       "ticker": "UBL",
-      "close": 424.99,
-      "mansfieldRs": -3.25,
-      "volZScore": 1.48,
-      "rvol": 1.83,
-      "trendStretchPct": 0.83,
-      "poc": 443.3,
-      "stopLoss": 409.93,
-      "target": 475.99
+      "close": 423.3,
+      "mansfieldRs": 7.56,
+      "volZScore": 1.42,
+      "rvol": 1.84,
+      "trendStretchPct": 0.45,
+      "poc": 426.41,
+      "stopLoss": 409.23,
+      "target": 474.1
     }
   ],
   "carryTraps": [],
@@ -35,78 +57,40 @@
   "institutionalSetups": [],
   "distributionAlerts": [
     {
-      "ticker": "ARMG",
-      "sector": "Investment Banks",
-      "alert": "RETAIL-CHASED EXTENSION",
-      "detail": "Retail net bought PKR +2,251M while institutions sold PKR -290M; price ran +303.0% in 20 sessions on 1.25x volume.",
-      "sellStreak": 4,
-      "instNetPkr": -289515877.78,
-      "ret20dPct": 303.0,
-      "seasonality": {
-        "status": "WATCH",
-        "coverage": "SECTOR",
-        "month": "Nov",
-        "tailwind": false,
-        "winRate60Pct": 58.08,
-        "avgForward60Pct": 14.68,
-        "rangePositionPct": null
-      },
-      "score": 192.8
-    },
-    {
-      "ticker": "LEUL",
-      "sector": "Leather",
-      "alert": "RETAIL-CHASED EXTENSION",
-      "detail": "Retail net bought PKR +2,251M while institutions sold PKR -290M; price ran +184.3% in 20 sessions on 1.96x volume.",
-      "sellStreak": 4,
-      "instNetPkr": -289515877.78,
-      "ret20dPct": 184.28,
+      "ticker": "PTC",
+      "sector": "Tech",
+      "alert": "INSTITUTIONAL DISTRIBUTION",
+      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -524M over the window) while price moved -1.0% in 20 sessions on 5.95x volume.",
+      "sellStreak": 6,
+      "instNetPkr": -523824950.58,
+      "ret20dPct": -0.96,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
         "month": "Nov",
         "tailwind": false,
-        "winRate60Pct": 58.82,
-        "avgForward60Pct": 13.53,
-        "rangePositionPct": 100.0
-      },
-      "score": 136.9
-    },
-    {
-      "ticker": "TRG",
-      "sector": "Tech",
-      "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -524M over the window) while price moved +8.2% in 20 sessions on 3.68x volume.",
-      "sellStreak": 6,
-      "instNetPkr": -523824950.58,
-      "ret20dPct": 8.25,
-      "seasonality": {
-        "status": "EXTENDED / WAIT PULLBACK",
-        "coverage": "TICKER",
-        "month": "Nov",
-        "tailwind": false,
-        "winRate60Pct": 50.0,
-        "avgForward60Pct": 17.84,
-        "rangePositionPct": 17.99
+        "winRate60Pct": 53.12,
+        "avgForward60Pct": 12.2,
+        "rangePositionPct": 67.46
       },
       "score": 113.0
     },
     {
-      "ticker": "MARI",
-      "sector": "Energy",
+      "ticker": "SYS",
+      "sector": "Tech",
       "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -915M over the window) while price moved +11.3% in 20 sessions on 0.28x volume.",
+      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -524M over the window) while price moved +6.8% in 20 sessions on 3.63x volume.",
       "sellStreak": 6,
-      "instNetPkr": -914700705.61,
-      "ret20dPct": 11.35,
+      "instNetPkr": -523824950.58,
+      "ret20dPct": 6.76,
       "seasonality": {
-        "status": "OFF-SEASON",
+        "status": "ACCUMULATION WINDOW ACTIVE",
         "coverage": "TICKER",
         "month": "Nov",
-        "tailwind": false,
-        "winRate60Pct": 65.62,
-        "avgForward60Pct": 19.38,
-        "rangePositionPct": 69.31
+        "tailwind": true,
+        "winRate60Pct": 54.55,
+        "avgForward60Pct": 7.93,
+        "rangePositionPct": 4.63
       },
       "score": 113.0
     },
@@ -127,6 +111,43 @@
       },
       "diversifyKey": "stale",
       "score": 80.0
+    },
+    {
+      "ticker": "FABLSC",
+      "sector": "\u2014",
+      "alert": "STALE / NON-TRADED",
+      "detail": "No volume on the session (last traded 2026-11-26); a setup cannot be entered or exited in a tape this thin.",
+      "sellStreak": 0,
+      "instNetPkr": 0.0,
+      "ret20dPct": null,
+      "seasonality": {
+        "status": "NO COVERAGE",
+        "month": "Nov",
+        "tailwind": false,
+        "winRate60Pct": null,
+        "avgForward60Pct": null
+      },
+      "diversifyKey": "stale",
+      "score": 80.0
+    },
+    {
+      "ticker": "TSPL",
+      "sector": "Power",
+      "alert": "RETAIL-CHASED EXTENSION",
+      "detail": "Retail net bought PKR +483M while institutions sold PKR -377M; price ran +66.9% in 20 sessions on 1.10x volume.",
+      "sellStreak": 0,
+      "instNetPkr": -376963977.6,
+      "ret20dPct": 66.89,
+      "seasonality": {
+        "status": "OFF-SEASON",
+        "coverage": "TICKER",
+        "month": "Nov",
+        "tailwind": false,
+        "winRate60Pct": 58.82,
+        "avgForward60Pct": 18.84,
+        "rangePositionPct": 100.0
+      },
+      "score": 73.9
     }
   ],
   "institutionalDesk": {
@@ -138,7 +159,7 @@
     "catalystEvents": 11,
     "rightsTracked": 0,
     "seasonalityMonth": "Nov",
-    "macroBreadthPct": 27.6,
+    "macroBreadthPct": 30.9,
     "macroBreadthFloorPct": 40.0,
     "strategyTags": [
       "LoR TRAP",
