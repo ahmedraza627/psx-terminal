@@ -1,264 +1,109 @@
 {
-  "sessionDate": "2026-12-03",
+  "sessionDate": "2026-12-04",
   "kse100": {
-    "close": 174242.79,
-    "changePct": -1.61
+    "close": 173789.3,
+    "changePct": -0.26
   },
   "sbpRate": 12.0,
   "liquiditySweeps": [
     {
-      "ticker": "FCCL",
-      "close": 61.65,
-      "poc": 62.04,
-      "mansfieldRs": 0.98,
-      "volZScore": 17.02,
-      "rvol": 4.86,
-      "trendStretchPct": 11.4,
-      "atr": 1.43,
-      "target": 69.05,
-      "stopLoss": 58.79,
-      "reason": "Swept 5d low (59.4) | RVOL 4.9x | Z 17.0 | Trend +11.4% | ATR 1.43",
+      "ticker": "EFERT",
+      "close": 220.94,
+      "poc": 220.88,
+      "mansfieldRs": 13.4,
+      "volZScore": 1.95,
+      "rvol": 2.2,
+      "trendStretchPct": 9.0,
+      "atr": 4.61,
+      "target": 247.45,
+      "stopLoss": 211.72,
+      "reason": "Swept 5d low (216.51) | RVOL 2.2x | Z 2.0 | Trend +9.0% | ATR 4.61",
       "directorFootprint": true
     },
     {
-      "ticker": "MLCF",
-      "close": 107.59,
-      "poc": 108.34,
-      "mansfieldRs": 0.88,
-      "volZScore": 6.02,
-      "rvol": 3.42,
-      "trendStretchPct": 11.42,
-      "atr": 2.5,
-      "target": 120.5,
-      "stopLoss": 102.59,
-      "reason": "Swept 5d low (104.85) | RVOL 3.4x | Z 6.0 | Trend +11.4% | ATR 2.50",
-      "directorFootprint": true
-    },
-    {
-      "ticker": "HUBC",
-      "close": 210.47,
-      "poc": 212.65,
-      "mansfieldRs": -0.3,
-      "volZScore": 2.74,
-      "rvol": 1.76,
-      "trendStretchPct": 4.65,
-      "atr": 2.98,
-      "target": 235.73,
-      "stopLoss": 204.16,
-      "reason": "Swept 5d low (209.81) | RVOL 1.8x | Z 2.7 | Trend +4.7% | ATR 3.16",
-      "directorFootprint": true
-    },
-    {
-      "ticker": "DGKC",
-      "close": 202.47,
-      "poc": 203.68,
-      "mansfieldRs": -1.58,
-      "volZScore": 1.74,
-      "rvol": 2.19,
-      "trendStretchPct": 5.29,
-      "atr": 3.81,
-      "target": 226.77,
-      "stopLoss": 194.85,
-      "reason": "Swept 5d low (199.95) | RVOL 2.2x | Z 1.7 | Trend +5.3% | ATR 3.81",
-      "directorFootprint": true
-    },
-    {
-      "ticker": "CHCC",
-      "close": 291.99,
-      "poc": 292.86,
-      "mansfieldRs": -2.58,
-      "volZScore": 6.9,
-      "rvol": 5.77,
-      "trendStretchPct": 4.1,
-      "atr": 5.86,
-      "target": 327.03,
-      "stopLoss": 280.26,
-      "reason": "Swept 5d low (287.0) | RVOL 5.8x | Z 6.9 | Trend +4.1% | ATR 5.86",
+      "ticker": "BAFL",
+      "close": 58.87,
+      "poc": 60.16,
+      "mansfieldRs": 8.92,
+      "volZScore": 1.44,
+      "rvol": 1.89,
+      "trendStretchPct": 1.79,
+      "atr": 1.18,
+      "target": 65.93,
+      "stopLoss": 56.52,
+      "reason": "Swept 5d low (57.82) | RVOL 1.9x | Z 1.4 | Trend +1.8% | ATR 1.18",
       "directorFootprint": true
     }
   ],
   "rsLeaders": [
     {
+      "ticker": "HUBC",
+      "close": 213.84,
+      "mansfieldRs": 13.15,
+      "volZScore": 4.89,
+      "rvol": 2.61,
+      "trendStretchPct": 6.27,
+      "poc": 212.77,
+      "stopLoss": 208.0,
+      "target": 239.5
+    },
+    {
+      "ticker": "DGKC",
+      "close": 196.98,
+      "mansfieldRs": 7.3,
+      "volZScore": 3.61,
+      "rvol": 3.63,
+      "trendStretchPct": 2.41,
+      "poc": 200.96,
+      "stopLoss": 189.13,
+      "target": 220.62
+    },
+    {
+      "ticker": "FCCL",
+      "close": 58.32,
+      "mansfieldRs": 6.92,
+      "volZScore": 7.95,
+      "rvol": 7.99,
+      "trendStretchPct": 5.11,
+      "poc": 59.31,
+      "stopLoss": 55.28,
+      "target": 65.32
+    },
+    {
       "ticker": "PIOC",
-      "close": 282.46,
-      "mansfieldRs": 1.11,
-      "volZScore": 7.15,
-      "rvol": 4.15,
-      "trendStretchPct": 12.41,
-      "poc": 283.67,
-      "stopLoss": 270.68,
-      "target": 316.36
+      "close": 265.71,
+      "mansfieldRs": 6.43,
+      "volZScore": 5.75,
+      "rvol": 5.86,
+      "trendStretchPct": 5.49,
+      "poc": 270.91,
+      "stopLoss": 252.72,
+      "target": 297.6
     },
     {
-      "ticker": "EFERT",
-      "close": 217.53,
-      "mansfieldRs": 0.13,
-      "volZScore": 1.77,
-      "rvol": 2.0,
-      "trendStretchPct": 7.58,
-      "poc": 220.88,
-      "stopLoss": 208.56,
-      "target": 243.63
-    },
-    {
-      "ticker": "NBP",
-      "close": 171.87,
-      "mansfieldRs": -3.74,
-      "volZScore": 6.28,
-      "rvol": 3.02,
-      "trendStretchPct": 3.04,
-      "poc": 180.28,
-      "stopLoss": 164.98,
-      "target": 192.49
-    },
-    {
-      "ticker": "BAFL",
-      "close": 57.97,
-      "mansfieldRs": -4.14,
-      "volZScore": 3.73,
-      "rvol": 3.14,
-      "trendStretchPct": 0.28,
-      "poc": 60.16,
-      "stopLoss": 55.8,
-      "target": 64.93
-    },
-    {
-      "ticker": "KOHC",
-      "close": 92.64,
-      "mansfieldRs": -4.36,
-      "volZScore": 9.46,
-      "rvol": 6.09,
-      "trendStretchPct": 3.3,
-      "poc": 93.23,
-      "stopLoss": 87.52,
-      "target": 103.76
+      "ticker": "MLCF",
+      "close": 100.94,
+      "mansfieldRs": 5.97,
+      "volZScore": 7.17,
+      "rvol": 6.49,
+      "trendStretchPct": 4.29,
+      "poc": 103.1,
+      "stopLoss": 95.42,
+      "target": 113.05
     }
   ],
-  "carryTraps": [
-    {
-      "ticker": "GHNI",
-      "spotClose": 1197.23,
-      "futClose": 1214.0,
-      "mansfieldRs": -2.43,
-      "annualizedCarryPct": 23.24
-    },
-    {
-      "ticker": "AICL",
-      "spotClose": 83.09,
-      "futClose": 84.23,
-      "mansfieldRs": -2.47,
-      "annualizedCarryPct": 22.76
-    },
-    {
-      "ticker": "FABL",
-      "spotClose": 93.29,
-      "futClose": 94.4,
-      "mansfieldRs": -1.79,
-      "annualizedCarryPct": 19.74
-    }
-  ],
+  "carryTraps": [],
   "suppressedCarryTraps": [],
-  "institutionalSetups": [
-    {
-      "ticker": "CHCC",
-      "sector": "Cement",
-      "strategy": "PUCARS CATALYST",
-      "tags": [
-        "PUCARS CATALYST",
-        "POCKET PIVOT"
-      ],
-      "close": 291.99,
-      "trigger": "BUY-BACK filing (2026-10-26): Reporting of shares purchased (Buy-Back) by Cherat Cement Company Limited Pocket pivot ignition: up close on 2.40x the 50-session average volume, above the 10-session down-volume max (208,884).",
-      "ignition": "Pocket pivot: up close on 2.40x the 50-session average volume (444,250 shares), above the 10-session down-volume max.",
-      "confluence": {
-        "score": 3,
-        "max": 6,
-        "layers": [
-          {
-            "key": "macroLiquidity",
-            "label": "Macro / liquidity",
-            "met": false
-          },
-          {
-            "key": "sectorSeasonality",
-            "label": "Sector seasonality",
-            "met": false
-          },
-          {
-            "key": "institutionalFlow",
-            "label": "NCCPL + insider flow",
-            "met": false
-          },
-          {
-            "key": "catalyst",
-            "label": "Low-float / LoR / PUCARS",
-            "met": true
-          },
-          {
-            "key": "volumeSetup",
-            "label": "Dry-up + pocket pivot",
-            "met": true
-          },
-          {
-            "key": "riskExit",
-            "label": "Distribution / time-stop control",
-            "met": true
-          }
-        ]
-      },
-      "entryZone": {
-        "low": 290.51,
-        "high": 291.99
-      },
-      "invalidation": "Hard exit on a close below PKR 280.26 or if PSX withdraws the filing.",
-      "invalidationPrice": 280.26,
-      "timeStop": {
-        "limit": 30,
-        "sessionsHeld": 0,
-        "sessionsRemaining": 30,
-        "deadCapital": false,
-        "deadline": "2027-01-14",
-        "note": "30-session dead-capital stop: exit by 14 Jan 2027 if the position has not advanced."
-      },
-      "floatTurnover": {
-        "pct": null,
-        "warning": false,
-        "freeFloatShares": null
-      },
-      "seasonality": {
-        "status": "OFF-SEASON",
-        "coverage": "TICKER",
-        "month": "Nov",
-        "tailwind": false,
-        "winRate60Pct": 53.06,
-        "avgForward60Pct": 6.02,
-        "rangePositionPct": 67.2
-      },
-      "score": 81.0,
-      "metrics": {
-        "institutionalNetPkr": -836152502.25,
-        "flowSessions": 10,
-        "flowStreak": 1,
-        "ret20dPct": 2.48,
-        "volumeRatio20": 2.39,
-        "volumeRatio50": 2.4,
-        "dryUpRatio": 0.838,
-        "freeFloatPct": null,
-        "peRatio": null,
-        "pbRatio": null,
-        "catalyst": "BUY-BACK"
-      }
-    }
-  ],
+  "institutionalSetups": [],
   "distributionAlerts": [
     {
-      "ticker": "ENGROH",
+      "ticker": "ARMG",
       "sector": "Investment Banks",
-      "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -2,030M over the window) while price moved +9.3% in 20 sessions on 0.48x volume.",
+      "alert": "RETAIL-CHASED EXTENSION",
+      "detail": "Retail net bought PKR +2,529M while institutions sold PKR -448M; price ran +150.9% in 20 sessions on 1.77x volume.",
       "sellStreak": 6,
-      "instNetPkr": -2029649536.52,
-      "ret20dPct": 9.28,
+      "instNetPkr": -448020343.41,
+      "ret20dPct": 150.93,
       "seasonality": {
         "status": "WATCH",
         "coverage": "SECTOR",
@@ -268,16 +113,16 @@
         "avgForward60Pct": 14.68,
         "rangePositionPct": null
       },
-      "score": 113.0
+      "score": 119.3
     },
     {
       "ticker": "PRL",
       "sector": "Refining",
       "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -2,030M over the window) while price moved -8.8% in 20 sessions on 0.49x volume.",
+      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -2,030M over the window) while price moved -5.6% in 20 sessions on 0.88x volume.",
       "sellStreak": 6,
       "instNetPkr": -2029649536.52,
-      "ret20dPct": -8.84,
+      "ret20dPct": -5.58,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
@@ -290,23 +135,23 @@
       "score": 113.0
     },
     {
-      "ticker": "TSPL",
-      "sector": "Power",
-      "alert": "RETAIL-CHASED EXTENSION",
-      "detail": "Retail net bought PKR +388M while institutions sold PKR -382M; price ran +83.4% in 20 sessions on 2.44x volume.",
-      "sellStreak": 2,
-      "instNetPkr": -381950113.43,
-      "ret20dPct": 83.42,
+      "ticker": "ENGROH",
+      "sector": "Investment Banks",
+      "alert": "INSTITUTIONAL DISTRIBUTION",
+      "detail": "Insurance + mutual funds net sold 6 straight sessions (PKR -2,030M over the window) while price moved +9.0% in 20 sessions on 0.61x volume.",
+      "sellStreak": 6,
+      "instNetPkr": -2029649536.52,
+      "ret20dPct": 8.99,
       "seasonality": {
-        "status": "OFF-SEASON",
-        "coverage": "TICKER",
+        "status": "WATCH",
+        "coverage": "SECTOR",
         "month": "Nov",
         "tailwind": false,
-        "winRate60Pct": 58.82,
-        "avgForward60Pct": 18.84,
-        "rangePositionPct": 100.0
+        "winRate60Pct": 58.08,
+        "avgForward60Pct": 14.68,
+        "rangePositionPct": null
       },
-      "score": 88.9
+      "score": 113.0
     },
     {
       "ticker": "AGLNCPS",
@@ -327,7 +172,7 @@
       "score": 80.0
     },
     {
-      "ticker": "ASLCPS",
+      "ticker": "AHTM",
       "sector": "\u2014",
       "alert": "STALE / NON-TRADED",
       "detail": "No volume on the session (last traded 2026-11-30); a setup cannot be entered or exited in a tape this thin.",
@@ -354,7 +199,7 @@
     "catalystEvents": 13,
     "rightsTracked": 0,
     "seasonalityMonth": "Nov",
-    "macroBreadthPct": 29.9,
+    "macroBreadthPct": 32.4,
     "macroBreadthFloorPct": 40.0,
     "strategyTags": [
       "LoR TRAP",
