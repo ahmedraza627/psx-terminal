@@ -203,3 +203,42 @@ def test_ledger_drops_an_avoid_suppressed_by_the_same_session_setup(tmp_path):
     log_signals(conn, conn.cursor(), "27NOV2026", [], alerts, out,
                 exclude={("27NOV2026", "AGP")})
     assert json.loads(out.read_text(encoding="utf-8"))["entries"] == []
+
+
+def test_ledger_rerun_converges_on_the_current_board(tmp_path):
+    """A refreshed tape republishes the session: dropped names leave the ledger."""
+    conn = _ledger_conn()
+    out = tmp_path / "history.json"
+    first = [{"ticker": "PRL", "alert": "INSTITUTIONAL DISTRIBUTION", "close": 20.0, "detail": "z"}]
+    log_signals(conn, conn.cursor(), "07DEC2026", [], first, out)
+
+    second = [{"ticker": "TREET", "alert": "INSTITUTIONAL DISTRIBUTION", "close": 30.0, "detail": "z"}]
+    log_signals(conn, conn.cursor(), "07DEC2026", [], second, out)
+
+    entries = json.loads(out.read_text(encoding="utf-8"))["entries"]
+    assert [entry["ticker"] for entry in entries] == ["TREET"]
+
+
+def test_feed_health_flags_an_artifact_older_than_the_session(tmp_path):
+    """A brief written for an earlier session keeps its own date and reads stale."""
+    from process_daily_tape import feed_health
+
+    (tmp_path / "daily_alpha_brief.json").write_text(
+        json.dumps({"sessionDate": "2026-11-25", "marketRegime": {}}), encoding="utf-8")
+    (tmp_path / "signals.json").write_text(
+        json.dumps({"sessionDate": "2026-12-07"}), encoding="utf-8")
+    conn = sqlite3.connect(":memory:")
+    for table in ("nccpl_flows", "psx_disclosures", "psx_futures_eod", "company_fundamentals",
+                  "active_right_issues"):
+        conn.execute(f"CREATE TABLE {table} (trade_date TEXT, updated_at TEXT)")
+
+    health = feed_health(tmp_path, conn.cursor(), date(2026, 12, 7), {"close": 171835.65})
+    feeds = {feed["id"]: feed for feed in health["feeds"]}
+
+    assert feeds["daily_alpha_brief"]["asOf"] == "2026-11-25"
+    assert feeds["daily_alpha_brief"]["stale"] is True
+    assert feeds["signals_scan"]["stale"] is False
+    assert feeds["tape"]["stale"] is False
+    assert "daily_alpha_brief" in health["staleFeeds"]
+    assert "signals_scan" not in health["staleFeeds"]
+    assert health["sessionDate"] == "2026-12-07"

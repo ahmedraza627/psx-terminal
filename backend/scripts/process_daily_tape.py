@@ -266,6 +266,42 @@ def tape_bars(cur, ticker: str, session_date: date) -> list[DailyBar]:
         if bar and bar.trade_date <= session_date:
             by_day[bar.trade_date] = bar
     return [by_day[day] for day in sorted(by_day)]
+def sync_history_store(conn: sqlite3.Connection, sessions: int = 10) -> int:
+    """Mirror the last tape sessions into the WAL store the alpha brief replays.
+
+    Only the tape store was refreshed daily, so psx_history.db - the bar store
+    daily_alpha.py reads for the regime header - kept ending on whichever session
+    it last saw. That is how a 2026-11-25 regime read reached a 2026-12-07
+    dashboard. Existing sector labels are kept on conflict.
+    """
+    if not HISTORY_DB.is_file():
+        return 0
+    dates = [row[0] for row in conn.execute("SELECT DISTINCT trade_date FROM psx_daily_eod")]
+    dates.sort(key=lambda stamp: datetime.strptime(stamp, "%d%b%Y"))
+    hist = sqlite3.connect(HISTORY_DB, timeout=30)
+    written = 0
+    try:
+        hist.execute("CREATE TABLE IF NOT EXISTS daily_eod (date TEXT, ticker TEXT, sector TEXT, open REAL, "
+                     "high REAL, low REAL, close REAL, volume REAL, turnover REAL, PRIMARY KEY (date, ticker))")
+        cur = hist.cursor()
+        for stamp in dates[-sessions:]:
+            day = datetime.strptime(stamp, "%d%b%Y").date().isoformat()
+            rows = conn.execute("SELECT ticker, open_price, high_price, low_price, close_price, volume "
+                                "FROM psx_daily_eod WHERE trade_date=? AND close_price>0", (stamp,)).fetchall()
+            for ticker, open_price, high_price, low_price, close, volume in rows:
+                cur.execute("INSERT INTO daily_eod (date, ticker, sector, open, high, low, close, volume, turnover) "
+                            "VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(date, ticker) DO UPDATE SET "
+                            "open=excluded.open, high=excluded.high, low=excluded.low, close=excluded.close, "
+                            "volume=excluded.volume, turnover=excluded.turnover",
+                            (day, ticker, None, open_price, high_price, low_price, close, volume,
+                             (close or 0) * (volume or 0)))
+                written += 1
+        hist.commit()
+    finally:
+        hist.close()
+    return written
+
+
 def analyse(cur, session: str, session_date, rows) -> tuple[list, list, list, dict]:
     """Desk calls come from the same engine the backtest replays - no separate rules.
 
@@ -343,6 +379,93 @@ def reconcile_traps(traps: list[dict], setups: list[dict]) -> tuple[list[dict], 
                    "reason": "active six-layer setup on the same session"}
                   for row in traps if row["ticker"] in active]
     return kept, suppressed
+# Published artifacts the dashboard reads next to latest.json. Each is only as
+# fresh as the pass that last wrote it, so its real date is published with it.
+ARTIFACT_FEEDS = (("daily_alpha_brief", "daily_alpha_brief.json", "Daily alpha brief", "live"),
+                  ("signals_scan", "signals.json", "Signal scan", "live"),
+                  ("sync_status", "sync_status.json", "Sync status", "live"),
+                  ("insiders", "insiders.json", "Insider filings", "reference"),
+                  ("futures_board", "futures.json", "Futures snapshot", "reference"),
+                  ("flow_snapshot", "flow.json", "NCCPL flow snapshot", "reference"),
+                  ("seasonality_matrix", "seasonality_matrix.json", "Seasonality matrix", "reference"),
+                  ("backtest_lab", "backtest_metrics.json", "Backtest lab", "reference"))
+DATE_KEYS = ("sessionDate", "asOf", "date", "updatedAt", "generatedAt")
+
+
+def _as_of(value) -> date | None:
+    """Session date from a stored stamp, ISO or tape format; None when unreadable."""
+    if not value:
+        return None
+    text = str(value).strip()
+    for raw, fmt in ((text[:10], "%Y-%m-%d"), (text[:9], "%d%b%Y")):
+        try:
+            return datetime.strptime(raw, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _newest_session(cur, table: str, column: str) -> date | None:
+    try:
+        stamps = [row[0] for row in cur.execute(f"SELECT DISTINCT {column} FROM {table}")]
+    except sqlite3.OperationalError:  # table not created yet
+        return None
+    days = [day for day in map(_as_of, stamps) if day]
+    return max(days) if days else None
+
+
+def _artifact_as_of(path: Path) -> date | None:
+    """The date a published JSON artifact was produced for, else its file mtime."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    if isinstance(data, dict):
+        for key in DATE_KEYS:
+            day = _as_of(data.get(key))
+            if day:
+                return day
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime).date()
+    except OSError:
+        return None
+
+
+def feed_health(data_dir: Path, cur, session_date: date, kse: dict) -> dict:
+    """Every feed the desk reads, with its true as-of date and a stale flag.
+
+    Nothing is back-dated: a feed that stopped printing keeps the date it really
+    carries and is published as `stale`, so the dashboard can say "flows
+    2026-12-02" instead of implying it is today's tape.
+    """
+    stored = (("tape", "PSX EOD tape", "live", session_date),
+              ("indices", "KSE-100 index board", "live",
+               session_date if kse.get("close") is not None else None),
+              ("nccplFlows", "NCCPL FIPI/LIPI flows", "live",
+               _newest_session(cur, "nccpl_flows", "trade_date")),
+              ("disclosures", "PUCARS disclosures", "live",
+               _newest_session(cur, "psx_disclosures", "trade_date")),
+              ("futures", "Deliverable futures", "reference",
+               _newest_session(cur, "psx_futures_eod", "trade_date")),
+              ("fundamentals", "Company fundamentals", "reference",
+               _newest_session(cur, "company_fundamentals", "updated_at")),
+              ("rights", "Active rights issues", "reference",
+               _newest_session(cur, "active_right_issues", "updated_at")))
+    feeds = [{"id": feed_id, "label": label, "kind": kind,
+              "asOf": day.isoformat() if day else None,
+              "stale": day is None or day < session_date}
+             for feed_id, label, kind, day in stored]
+    for feed_id, name, label, kind in ARTIFACT_FEEDS:
+        day = _artifact_as_of(data_dir / name)
+        feeds.append({"id": feed_id, "label": label, "kind": kind,
+                      "asOf": day.isoformat() if day else None,
+                      "stale": day is None or day < session_date})
+    return {"sessionDate": session_date.isoformat(),
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "staleFeeds": [feed["id"] for feed in feeds if feed["stale"]],
+            "feeds": feeds}
+
+
 def main() -> dict:
     logging.basicConfig(level=logging.INFO, format="%(levelname)-8s %(message)s")
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -350,6 +473,9 @@ def main() -> dict:
     ensure_tables(conn)
     stats = backfill(conn)
     LOG.info("tape files loaded: %d, rows: %d", stats["files"], stats["rows"])
+    mirrored = sync_history_store(conn)
+    if mirrored:
+        LOG.info("WAL store mirrors %d recent tape bars (%s)", mirrored, HISTORY_DB.name)
     cur = conn.cursor()
     dates = [r[0] for r in cur.execute("SELECT DISTINCT trade_date FROM psx_daily_eod")]
     if not dates: raise SystemExit("no PSX tape rows - put YYYY-MM-DD.Z in " + str(LOCAL_Z_DIR))
@@ -396,10 +522,17 @@ def main() -> dict:
                  len(ledger_alerts), len(alerts))
     excluded = {(session, ticker) for ticker in buy_tickers}
     audited = log_signals(conn, cur, session, ledger_buys, ledger_alerts, HISTORY_PATH, exclude=excluded)
-    payload = {"sessionDate": session_date.isoformat(), "kse100": index_snapshot(), "sbpRate": SBP_RATE_PCT,
+    kse = index_snapshot()
+    fresh = feed_health(OUTPUT_PATH.parent, cur, session_date, kse)
+    for feed in fresh["feeds"]:
+        if feed["stale"]:
+            LOG.warning("stale feed: %s (%s) as of %s - published with that date, not %s",
+                        feed["label"], feed["kind"], feed["asOf"] or "never", session_date.isoformat())
+    payload = {"sessionDate": session_date.isoformat(), "kse100": kse, "sbpRate": SBP_RATE_PCT,
                "liquiditySweeps": sweeps, "rsLeaders": leaders, "carryTraps": traps,
                "suppressedCarryTraps": suppressed,
                "institutionalSetups": setups, "distributionAlerts": alerts, "institutionalDesk": desk,
+               "feedHealth": fresh,
                "engine": {"lookbackDays": LOOKBACK_DAYS, "trendMaDays": TREND_MA_DAYS,
                           "trendSlopeBars": TREND_SLOPE_BARS, "minRvol": MIN_RVOL, "minVolZ": MIN_VOL_Z,
                           "atrStopMult": ATR_STOP_MULT, "maxStopPct": MAX_STOP_PCT, "targetPct": TARGET_PCT,

@@ -94,6 +94,21 @@ type AlphaBrief = {
   marketRegime: { regime: string; posture: string };
 };
 
+type FeedStatus = {
+  id: string;
+  label: string;
+  kind: "live" | "reference";
+  asOf: string | null;
+  stale: boolean;
+};
+
+type FeedHealth = {
+  sessionDate: string;
+  generatedAt: string;
+  staleFeeds: string[];
+  feeds: FeedStatus[];
+};
+
 type Latest = {
   sessionDate: string;
   kse100?: { close: number | null; changePct: number | null };
@@ -101,6 +116,7 @@ type Latest = {
   institutionalSetups?: InstitutionalSetup[];
   distributionAlerts?: DistributionAlert[];
   institutionalDesk?: DeskSummary;
+  feedHealth?: FeedHealth;
 };
 
 function readJson<T>(name: string): T | null {
@@ -268,6 +284,11 @@ export default function DailyDeskPage() {
   const kseUp = (kse?.changePct ?? 0) >= 0;
   const breadth = desk?.macroBreadthPct ?? null;
   const breadthOk = breadth !== null && breadth >= (desk?.macroBreadthFloorPct ?? 40);
+  const health = latest?.feedHealth;
+  const staleLive = health?.feeds.filter((feed) => feed.stale && feed.kind === "live") ?? [];
+  const staleReference = health?.feeds.filter((feed) => feed.stale && feed.kind === "reference") ?? [];
+  const regimeAsOf = alpha?.sessionDate ?? null;
+  const regimeStale = Boolean(regimeAsOf && latest && regimeAsOf !== latest.sessionDate);
 
   return (
     <div className="space-y-5">
@@ -312,8 +333,15 @@ export default function DailyDeskPage() {
             >
               {regime}
             </span>
+            {regimeStale && (
+              <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-300">
+                REGIME AS OF {regimeAsOf} · STALE
+              </span>
+            )}
             <p className="text-[11px] leading-relaxed text-slate-400">
-              {alpha?.marketRegime.posture ?? "Regime read unavailable for this session."}
+              {alpha
+                ? `${regimeStale ? `Archived ${regimeAsOf} read: ` : ""}${alpha.marketRegime.posture}`
+                : "Regime read unavailable for this session."}
             </p>
           </div>
 
@@ -342,6 +370,59 @@ export default function DailyDeskPage() {
           ) : null}
         </div>
       </section>
+
+      {/* Feed freshness — a feed older than the session keeps its own date */}
+      {health ? (
+        <section className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40">
+          <SectionHeading
+            title="Data Freshness"
+            count={
+              staleLive.length
+                ? `${staleLive.length} live feed${staleLive.length === 1 ? "" : "s"} stale`
+                : "live feeds current"
+            }
+            tone={
+              staleLive.length
+                ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+            }
+          />
+          <div className="p-4 sm:p-5">
+            {staleLive.length > 0 && (
+              <p className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+                {staleLive.map((feed) => `${feed.label} (${feed.asOf ?? "never"})`).join(", ")}{" "}
+                {staleLive.length === 1 ? "is" : "are"} behind the {latest?.sessionDate} session. Those reads are
+                published with their own date and are not presented as today&apos;s.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {health.feeds.map((feed) => (
+                <span
+                  key={feed.id}
+                  title={`${feed.label} — ${feed.kind} feed, as of ${feed.asOf ?? "never"}`}
+                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                    feed.stale
+                      ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                      : "border-slate-700/70 bg-slate-800/50 text-slate-400"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${feed.stale ? "bg-amber-400" : "bg-emerald-400"}`} />
+                  {feed.label}
+                  <span className="opacity-70">{feed.asOf ?? "never"}</span>
+                  {feed.stale && <span className="font-bold">STALE</span>}
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-[10px] leading-snug text-slate-500">
+              Every feed carries its own as-of date; one that stopped printing keeps the date it really carries and is
+              flagged, never back-dated to the {health.sessionDate} session.
+              {staleReference.length > 0
+                ? ` ${staleReference.length} reference feed${staleReference.length === 1 ? "" : "s"} (matrix, lab, filings archive) rebuild on their own cadence.`
+                : ""}
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       {/* Top 5 institutional setups */}
       <section className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40">

@@ -109,9 +109,11 @@ def log_signals(conn: sqlite3.Connection, cur: sqlite3.Cursor, session: str, buy
 
     `buys` are the desk's Top 5 institutional setups and `alerts` its 5
     distribution/extension AVOID calls, so the ledger mirrors both front-desk
-    boards. `exclude` names (session, ticker) pairs a same-session BUY setup
+    boards.     `exclude` names (session, ticker) pairs a same-session BUY setup
     overrides: they are dropped from the store, from the re-seed and from the
-    ledger. Legacy carry-trap AVOIDs are purged from the store.
+    ledger. A re-run is idempotent: this session's rows converge on the boards
+    written by the latest pass, so a name the desk dropped cannot linger.
+    Legacy carry-trap AVOIDs are purged from the store.
     """
     exclude = exclude or set()
     _prepare(cur)
@@ -130,6 +132,13 @@ def log_signals(conn: sqlite3.Connection, cur: sqlite3.Cursor, session: str, buy
     for day, ticker in exclude:  # reconcile a contradictory AVOID written by an earlier run
         cur.execute("DELETE FROM v5_signal_log WHERE trade_date=? AND ticker=? AND call='AVOID'",
                     (day, ticker))
+    # A refreshed tape (later NCCPL flows, a re-scored desk) republishes the session's
+    # boards, so earlier same-session rows the desk no longer calls are retired here.
+    current = {(session, item["ticker"]) for item in buys} | {(session, item["ticker"]) for item in alerts}
+    for day, ticker in cur.execute("SELECT DISTINCT trade_date, ticker FROM v5_signal_log "
+                                   "WHERE trade_date=?", (session,)).fetchall():
+        if (day, ticker) not in current:
+            cur.execute("DELETE FROM v5_signal_log WHERE trade_date=? AND ticker=?", (day, ticker))
     conn.commit()
 
     entries = []
