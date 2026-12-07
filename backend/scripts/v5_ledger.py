@@ -22,6 +22,8 @@ import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from quant_modules import is_ordinary_equity
+
 LEGACY_AVOID_LABEL = "DFX CARRY TRAP"
 TIME_STOP_SESSIONS = 30  # desk's dead-capital clock, same as the time-stop card
 AVOID_MATERIAL_PCT = 1.0  # a sub-1% drift is noise, not a confirmed avoid
@@ -184,6 +186,8 @@ def _seed_from_ledger(cur: sqlite3.Cursor, out: Path,
             ticker, call = entry["ticker"], entry["call"]
         except (KeyError, ValueError):
             continue
+        if not is_ordinary_equity(ticker):
+            continue  # preference shares / debt lines never come back into the ledger
         if call == "AVOID" and ((day, ticker) in exclude or entry.get("label") == LEGACY_AVOID_LABEL):
             continue
         entry_price = entry.get("entryPrice", entry.get("entry"))
@@ -276,6 +280,11 @@ def log_signals(conn: sqlite3.Connection, cur: sqlite3.Cursor, session: str, buy
                              item.get("detail")))
     # Retire legacy carry-trap AVOIDs: the desk's distribution board is the authority.
     cur.execute("DELETE FROM v5_signal_log WHERE call='AVOID' AND label=?", (LEGACY_AVOID_LABEL,))
+    # Purge non-equity calls written before the universe was filtered (AGLNCPS,
+    # ASLPS, FABLSC ...): the ledger is ordinary-share calls only.
+    for day, ticker in cur.execute("SELECT DISTINCT trade_date, ticker FROM v5_signal_log").fetchall():
+        if not is_ordinary_equity(ticker):
+            cur.execute("DELETE FROM v5_signal_log WHERE trade_date=? AND ticker=?", (day, ticker))
     for day, ticker in exclude:  # reconcile a contradictory AVOID written by an earlier run
         cur.execute("DELETE FROM v5_signal_log WHERE trade_date=? AND ticker=? AND call='AVOID'",
                     (day, ticker))
@@ -293,6 +302,8 @@ def log_signals(conn: sqlite3.Connection, cur: sqlite3.Cursor, session: str, buy
     # fetchall first: _close() reuses this cursor and would cut the iteration short
     for row in cur.execute("SELECT * FROM v5_signal_log ORDER BY trade_date DESC, call, mansfield_rs DESC").fetchall():
         ticker = row["ticker"]
+        if not is_ordinary_equity(ticker):
+            continue
         if ticker not in cache:
             cache[ticker] = _bars(conn, ticker, history_db)
         entry_day = _as_date(row["trade_date"])

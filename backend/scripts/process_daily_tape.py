@@ -10,9 +10,9 @@ from statistics import median
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(BACKEND_DIR))  # `src.*` imports resolve from the backend package
-from quant_modules import (calc_catalyst, calc_dfx_carry, calc_director_footprint,  # noqa: E402
-                          calc_mansfield_rs, calc_pocket_pivot, calc_quiet_absorption,
-                          calc_volume_dryup, calc_vpvr_sweep)
+from quant_modules import (EQUITY_TICKER_SQL, calc_catalyst, calc_dfx_carry,  # noqa: E402
+                          calc_director_footprint, calc_mansfield_rs, calc_pocket_pivot,
+                          calc_quiet_absorption, calc_volume_dryup, calc_vpvr_sweep)
 from institutional_desk import (active_rights, build_desk, catalyst_events,  # noqa: E402
                                load_seasonality, open_position_ages, stale_tickers)
 from v5_ledger import log_signals  # noqa: E402
@@ -242,15 +242,18 @@ def scrape_disclosures(conn: sqlite3.Connection, tickers: list[str], workers: in
     LOG.info("PUCARS/board-meeting disclosures stored: %d", added)
     return added
 def liquid(cur, window: list[str], session: str) -> list:  # 15-session median turnover floor
+    """Liquid ordinary shares only: preference shares, sukuk/TFC lines and
+    government securities never enter the universe the desk scores."""
     marks = ",".join("?" * len(window))
     series: dict[str, list[float]] = {}
     sql = (f"SELECT ticker, close_price*COALESCE(volume,0) FROM psx_daily_eod WHERE trade_date IN ({marks}) "
-           f"AND ticker NOT LIKE '%-%' AND ticker NOT GLOB '*[0-9]*'")
+           f"AND {EQUITY_TICKER_SQL}")
     for ticker, turnover in cur.execute(sql, tuple(window)):
         series.setdefault(ticker, []).append(turnover or 0.0)
     rows = cur.execute("""SELECT ticker, close_price, low_price FROM psx_daily_eod WHERE trade_date=? AND close_price>=?
-        AND ticker NOT LIKE '%-%' AND ticker NOT GLOB '*[0-9]*' AND close_price*COALESCE(volume,0)>=?
-        ORDER BY close_price*COALESCE(volume,0) DESC""", (session, MIN_CLOSE_PKR, MIN_TURNOVER_PKR)).fetchall()
+        AND """ + EQUITY_TICKER_SQL + """ AND close_price*COALESCE(volume,0)>=?
+        ORDER BY close_price*COALESCE(volume,0) DESC""",
+        (session, MIN_CLOSE_PKR, MIN_TURNOVER_PKR)).fetchall()
     return [row for row in rows if median(series.get(row["ticker"], [0])) >= MIN_MEDIAN_TURNOVER_PKR]
 def _bar(ticker: str, day, open_price, high_price, low_price, close_price, volume):
     try:

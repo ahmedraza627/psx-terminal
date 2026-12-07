@@ -26,7 +26,7 @@ from pathlib import Path
 from quant_modules import (CONFLUENCE_LAYERS, FREE_FLOAT_DISTRIBUTION_PCT, TIME_STOP_SESSIONS,
                            calc_catalyst, calc_confluence_score, calc_flow_streak,
                            calc_float_turnover, calc_institutional_flows, calc_lor_spread,
-                           calc_low_float, calc_time_stop)
+                           calc_low_float, calc_time_stop, is_ordinary_equity)
 
 CATALYST_WINDOW_DAYS = 60
 NCCPL_SECTOR_NAMES = {
@@ -136,7 +136,12 @@ def active_rights(cur) -> dict[str, dict]:
 
 
 def stale_tickers(cur, session: str, window: list[str]) -> list[dict]:
-    """Names that traded in the window but printed no volume on the session."""
+    """Names that traded in the window but printed no volume on the session.
+
+    Preference shares and debt/certificate lines are skipped: a non-cumulative
+    preference share that prints twice a month is not a tradeable equity holding,
+    so it can never be the desk's dead-capital warning.
+    """
     if not window:
         return []
     marks = ", ".join("?" * len(window))
@@ -149,7 +154,7 @@ def stale_tickers(cur, session: str, window: list[str]) -> list[dict]:
         return []
     out = []
     for ticker, last_day, volume in rows:
-        if volume:
+        if volume or not is_ordinary_equity(ticker):
             continue
         try:
             last = datetime.strptime(str(last_day), "%d%b%Y").date().isoformat()
@@ -214,6 +219,8 @@ def build_desk(cur, session_date: date, metrics: dict, season: dict, season_mont
         return flows[name], streaks[name]
 
     for ticker, m in metrics.items():
+        if not is_ordinary_equity(ticker):
+            continue  # preference shares / debt lines are never setups or alerts
         seasonal = season.get(ticker) or sector_season.get(m.get("sector") or "") or {}
         sector = seasonal.get("sector") or m.get("sector") or "Miscellaneous"
         flow, streak = sector_state(sector)

@@ -445,10 +445,10 @@
       "score": 95.2
     },
     {
-      "ticker": "AGLNCPS",
+      "ticker": "BRRG",
       "sector": "\u2014",
       "alert": "STALE / NON-TRADED",
-      "detail": "No volume on the session (last traded 2026-11-25); a setup cannot be entered or exited in a tape this thin.",
+      "detail": "No volume on the session (last traded 2026-11-30); a setup cannot be entered or exited in a tape this thin.",
       "sellStreak": 0,
       "instNetPkr": 0.0,
       "ret20dPct": null,
@@ -472,7 +472,7 @@
     "catalystEvents": 13,
     "rightsTracked": 0,
     "seasonalityMonth": "Nov",
-    "macroBreadthPct": 26.2,
+    "macroBreadthPct": 26.6,
     "macroBreadthFloorPct": 40.0,
     "strategyTags": [
       "LoR TRAP",
@@ -526,7 +526,7 @@
   },
   "feedHealth": {
     "sessionDate": "2026-12-07",
-    "generatedAt": "2026-12-07T23:58:42+05:00",
+    "generatedAt": "2026-12-08T00:34:07+05:00",
     "staleFeeds": [
       "disclosures",
       "fundamentals",

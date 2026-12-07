@@ -16,6 +16,50 @@ ACQ_KEYWORDS = ("acquisition", "acquirer", "purchase", "buy-back", "buyback",
                 "subscription", "takeover", "merger", "investment")
 DIS_KEYWORDS = ("disposal", "sale", "divest", "exit", "transfer", "donation")
 
+# --- tradable equity universe ----------------------------------------------------
+# PSX quotes preference shares, sukuk certificates, TFC/bond lines and government
+# securities on the same tape as ordinary shares. None of them belongs on a setup
+# board or a distribution alert: a preference share prices off its dividend yield,
+# a certificate trades at par. They are dropped from the tradeable universe, the
+# BUY/Avoid boards and the audited ledger.
+PREFERENCE_SUFFIXES = ("CPS", "PS")  # AGLNCPS/ASLCPS (NCPS), ASLPS/EPCLPS/POWERPS
+DEBT_MARKERS = ("TFC", "SUKUK", "BOND", "NCP")  # BAFLTFC9, <ticker>-SUKUK lines
+CERTIFICATE_SUFFIX = "SC"            # BIPLSC, FABLSC, THCCLSC - sukuk at par
+MIN_SUFFIX_BASE = 3                  # a 2-letter base is a normal symbol (MAPS), not "PS"
+
+
+def is_ordinary_equity(ticker: str | None) -> bool:
+    """True for a plain ordinary share the desk can actually trade.
+
+    Rejects futures contracts (`OGDC-DEC`), numbered debt and government lines
+    (`BAFLTFC6`, `P01GHS020927`), preference shares (`AGLNCPS`, `ASLPS`, `EPCLPS`)
+    and sukuk certificates (`BIPLSC`, `THCCLSC`). Ordinary four-letter names such
+    as PNSC, FCSC and ASC are kept: the certificate suffix only bites from five
+    characters up.
+    """
+    if not ticker:
+        return False
+    symbol = str(ticker).strip().upper()
+    if not symbol or "-" in symbol or any(ch.isdigit() for ch in symbol):
+        return False
+    if any(marker in symbol for marker in DEBT_MARKERS):
+        return False
+    if len(symbol) - len(CERTIFICATE_SUFFIX) >= MIN_SUFFIX_BASE:
+        if symbol.endswith(PREFERENCE_SUFFIXES):
+            return False
+    if symbol.endswith(CERTIFICATE_SUFFIX) and len(symbol) > len(CERTIFICATE_SUFFIX) + 2:
+        return False
+    return True
+
+
+# SQL mirror of is_ordinary_equity(), so the tape scan never loads the noise in.
+EQUITY_TICKER_SQL = ("ticker NOT LIKE '%-%' AND ticker NOT GLOB '*[0-9]*' "
+                     "AND (length(ticker) <= 4 OR ticker NOT LIKE '%CPS') "
+                     "AND (length(ticker) <= 4 OR ticker NOT LIKE '%PS') "
+                     "AND ticker NOT LIKE '%TFC%' AND ticker NOT LIKE '%SUKUK%' "
+                     "AND ticker NOT LIKE '%BOND%' AND ticker NOT LIKE '%NCP%' "
+                     "AND (length(ticker) <= 4 OR ticker NOT LIKE '%SC')")
+
 
 def _marks(values) -> str:
     return ",".join("?" * len(values))
@@ -34,9 +78,9 @@ def pick_ticker(cur: sqlite3.Cursor) -> str | None:
     dates = _sessions(cur, 1)
     if not dates:
         return None
-    cur.execute("SELECT ticker FROM psx_daily_eod WHERE trade_date=? AND close_price>0 "
-                "AND ticker NOT LIKE '%-%' AND ticker NOT GLOB '*[0-9]*' "
-                "ORDER BY COALESCE(volume,0) DESC LIMIT 1", (dates[0],))
+    cur.execute("SELECT ticker FROM psx_daily_eod WHERE trade_date=? AND close_price>0 AND "
+                + EQUITY_TICKER_SQL +
+                " ORDER BY COALESCE(volume,0) DESC LIMIT 1", (dates[0],))
     row = cur.fetchone()
     return row[0] if row else None
 

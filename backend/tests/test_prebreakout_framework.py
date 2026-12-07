@@ -304,6 +304,68 @@ def test_ledger_marks_an_avoid_confirmed_when_the_tape_falls(tmp_path):
     assert payload["summary"]["avoidConfirmed"] == 1
 
 
+def test_ordinary_equity_universe_drops_preference_shares_and_debt():
+    """CPS/PS preference shares, sukuk certificates and TFC/govt lines are not equity."""
+    from quant_modules import is_ordinary_equity
+
+    for symbol in ("AGLNCPS", "ASLCPS", "CLCPS", "ASLPS", "EPCLPS", "POWERPS",
+                   "BIPLSC", "FABLSC", "THCCLSC", "BAFLTFC6", "BAFLTFC9", "P01GHS020927",
+                   "OGDC-DEC", "786", "", None):
+        assert is_ordinary_equity(symbol) is False, symbol
+    for symbol in ("OGDC", "SYS", "TREET", "PNSC", "FCSC", "ASC", "MAPS", "agp"):
+        assert is_ordinary_equity(symbol) is True, symbol
+
+
+def test_liquid_universe_never_scores_preference_shares():
+    """A preference share can clear every turnover gate and still not be a setup."""
+    from process_daily_tape import liquid
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE psx_daily_eod (trade_date TEXT, ticker TEXT, close_price REAL, "
+                 "low_price REAL, volume INTEGER)")
+    window = [f"{day:02d}DEC2026" for day in range(1, 16)]
+    rows = []
+    for stamp in window:
+        rows.append((stamp, "OGDC", 200.0, 198.0, 1_000_000))    # PKR 200M a session
+        rows.append((stamp, "EPCLPS", 17.0, 16.9, 5_000_000))    # preference share, PKR 85M
+        rows.append((stamp, "FABLSC", 100.0, 99.9, 5_000_000))   # sukuk certificate at par
+    conn.executemany("INSERT INTO psx_daily_eod VALUES (?,?,?,?,?)", rows)
+
+    assert [row["ticker"] for row in liquid(conn.cursor(), window, window[-1])] == ["OGDC"]
+
+
+def test_stale_board_skips_preference_shares():
+    """A non-traded preference share is not a dead-capital alert on a real stock."""
+    from institutional_desk import stale_tickers
+
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE psx_daily_eod (trade_date TEXT, ticker TEXT, volume INTEGER)")
+    conn.executemany("INSERT INTO psx_daily_eod VALUES (?,?,?)", [
+        ("04DEC2026", "AGLNCPS", 5000), ("07DEC2026", "AGLNCPS", 0),
+        ("04DEC2026", "TREET", 9000), ("07DEC2026", "TREET", 0)])
+
+    assert stale_tickers(conn.cursor(), "07DEC2026", ["04DEC2026", "07DEC2026"]) == [
+        {"ticker": "TREET", "lastSession": "2026-12-07", "volume": 0}]
+
+
+def test_ledger_purges_preference_share_calls(tmp_path):
+    """The audited ledger keeps ordinary-share calls only, old rows included."""
+    conn = _ledger_conn()
+    conn.execute("INSERT INTO psx_daily_eod VALUES ('07DEC2026', 'AGLNCPS', 43.94)")
+    out = tmp_path / "history.json"
+    out.write_text(json.dumps({"sessionDate": "2026-12-04", "entries": [
+        {"date": "04 Dec 2026", "ticker": "AGLNCPS", "call": "AVOID",
+         "label": "STALE / NON-TRADED", "entry": 44.0, "stop": None, "target": None,
+         "notes": "no volume"}]}), encoding="utf-8")
+    alerts = [{"ticker": "AGLNCPS", "alert": "STALE / NON-TRADED", "close": 43.94, "detail": "z"},
+              {"ticker": "TREET", "alert": "INSTITUTIONAL DISTRIBUTION", "close": 30.0, "detail": "z"}]
+
+    log_signals(conn, conn.cursor(), "07DEC2026", [], alerts, out)
+    entries = json.loads(out.read_text(encoding="utf-8"))["entries"]
+    assert [entry["ticker"] for entry in entries] == ["TREET"]
+
+
 def test_index_board_parses_the_kse100_row():
     """The current indices board carries numbers as data-order cells, not text."""
     from process_daily_tape import parse_index_board
