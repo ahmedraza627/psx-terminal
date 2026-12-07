@@ -242,3 +242,77 @@ def test_feed_health_flags_an_artifact_older_than_the_session(tmp_path):
     assert "daily_alpha_brief" in health["staleFeeds"]
     assert "signals_scan" not in health["staleFeeds"]
     assert health["sessionDate"] == "2026-12-07"
+
+
+def _ohlc_ledger_conn():
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE psx_daily_eod (trade_date TEXT, ticker TEXT, open_price REAL, "
+                 "high_price REAL, low_price REAL, close_price REAL, volume INTEGER)")
+    return conn
+
+
+def test_ledger_reaudits_history_on_every_run(tmp_path):
+    """An old call is re-scored from its session to the newest close on each run."""
+    conn = _ohlc_ledger_conn()
+    conn.executemany("INSERT INTO psx_daily_eod VALUES (?,?,?,?,?,?,?)", [
+        ("01DEC2026", "AGP", 100, 101, 99, 100, 1000),
+        ("02DEC2026", "AGP", 100, 107, 96, 105, 1000),
+        ("03DEC2026", "AGP", 105, 113, 104, 112, 1000),
+        ("04DEC2026", "AGP", 112, 114, 108, 110, 1000),
+    ])
+    setups = [{"ticker": "AGP", "strategy": "POCKET PIVOT", "close": 100.0,
+               "entryZone": {"low": 100.0, "high": 101.0}, "invalidationPrice": 90.0}]
+    out = tmp_path / "history.json"
+
+    log_signals(conn, conn.cursor(), "01DEC2026", setups, [], out)
+    first = json.loads(out.read_text(encoding="utf-8"))["entries"][0]
+    assert first["status"] == "OPEN" and first["sessionsElapsed"] == 0
+
+    # The tape advances without a new call; the next run must re-audit the old row.
+    log_signals(conn, conn.cursor(), "04DEC2026", [], [], out)
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    entry = payload["entries"][0]
+    assert entry["target"] == 112.0 and entry["exitPrice"] == 112.0
+    assert entry["status"] == "TARGET HIT"
+    assert entry["returnPct"] == 12.0 and entry["pnlPct"] == 12.0
+    assert entry["sessionsElapsed"] == 2
+    assert entry["maxGainPct"] == 13.0
+    assert entry["maxDrawdownPct"] == -4.0
+    assert entry["resolvedOn"] == "2026-12-03"
+    assert payload["summary"]["buyWins"] == 1
+    assert payload["summary"]["buyHitRatePct"] == 100.0
+
+
+def test_ledger_marks_an_avoid_confirmed_when_the_tape_falls(tmp_path):
+    conn = _ohlc_ledger_conn()
+    conn.executemany("INSERT INTO psx_daily_eod VALUES (?,?,?,?,?,?,?)", [
+        ("01DEC2026", "TPLL", 200, 201, 199, 200, 1000),
+        ("04DEC2026", "TPLL", 196, 197, 193, 194, 1000),
+    ])
+    alerts = [{"ticker": "TPLL", "alert": "INSTITUTIONAL DISTRIBUTION", "close": 200.0,
+               "detail": "Funds sold five straight sessions."}]
+    out = tmp_path / "history.json"
+
+    log_signals(conn, conn.cursor(), "01DEC2026", [], alerts, out)
+    log_signals(conn, conn.cursor(), "04DEC2026", [], [], out)
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    entry = payload["entries"][0]
+    assert entry["call"] == "AVOID" and entry["status"] == "AVOID CONFIRMED"
+    assert entry["returnPct"] == 3.0  # the drop the desk avoided
+    assert entry["maxDrawdownPct"] == -0.5  # best rally against the call
+    assert payload["summary"]["avoidConfirmed"] == 1
+
+
+def test_index_board_parses_the_kse100_row():
+    """The current indices board carries numbers as data-order cells, not text."""
+    from process_daily_tape import parse_index_board
+
+    html = ('<tr><td><a class="link" href="javascript:;" data-code="KSE100"><b>KSE100</b></a></td>'
+            '<td class="right" data-order="172296.63">172,296.63</td>'
+            '<td class="right" data-order="168976.34">168,976.34</td>'
+            '<td class="right" data-order="171835.65">171,835.65</td>'
+            '<td class="right change__text--neg" data-order="-1953.6499999999942">-1,953.65</td>'
+            '<td class="right change__text--neg" data-order="-1.1241486098396127">-1.12%</td></tr>')
+    assert parse_index_board(html) == {"close": 171835.65, "changePct": -1.12}
+    assert parse_index_board("<html>no index board</html>") == {"close": None, "changePct": None}

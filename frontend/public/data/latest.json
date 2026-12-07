@@ -1,8 +1,8 @@
 {
   "sessionDate": "2026-12-07",
   "kse100": {
-    "close": null,
-    "changePct": null
+    "close": 171835.65,
+    "changePct": -1.12
   },
   "sbpRate": 12.0,
   "liquiditySweeps": [
@@ -526,9 +526,8 @@
   },
   "feedHealth": {
     "sessionDate": "2026-12-07",
-    "generatedAt": "2026-12-07T23:03:20+05:00",
+    "generatedAt": "2026-12-07T23:58:42+05:00",
     "staleFeeds": [
-      "indices",
       "disclosures",
       "fundamentals",
       "rights",
@@ -552,8 +551,8 @@
         "id": "indices",
         "label": "KSE-100 index board",
         "kind": "live",
-        "asOf": null,
-        "stale": true
+        "asOf": "2026-12-07",
+        "stale": false
       },
       {
         "id": "nccplFlows",

@@ -146,11 +146,36 @@ def backfill(conn: sqlite3.Connection, n: int = 25) -> dict[str, int]:  # last n
         counts["rows"] += len(rows)
     conn.commit()
     return counts
+def parse_index_board(html: str) -> dict:
+    """KSE-100 close and daily % change from the DPS indices board.
+
+    The board is an HTML table whose numeric cells carry `data-order` values:
+    High, Low, Current, Change, % Change. The slider at the top of the page ships
+    the same numbers as text and is the fallback. An older text regex expected
+    `KSE100 171,835.65 -1,953.65 (-1.12%)` and silently published blanks when PSX
+    changed the markup, which is why the desk card rendered `— +—%`.
+    """
+    row = re.search(r'data-code="KSE100".*?</tr>', html, re.S)
+    if row:
+        values = re.findall(r'data-order="(-?[\d.]+)"', row.group(0))
+        if len(values) >= 5:
+            close, change, pct = float(values[2]), float(values[3]), float(values[4])
+            if not pct and close:
+                pct = change / (close - change) * 100
+            return {"close": close, "changePct": round(pct, 2)}
+    slide = re.search(r'topIndices__item__name">KSE100</div>\s*<div class="topIndices__item__val">'
+                      r'([\d,.]+)</div>.*?topIndices__item__changep">\((-?[\d.]+)%\)', html, re.S)
+    if slide:
+        return {"close": float(slide.group(1).replace(",", "")), "changePct": float(slide.group(2))}
+    return {"close": None, "changePct": None}
+
+
 def index_snapshot() -> dict:  # KSE-100 close/change from the DPS indices board
     try:
-        if hit := re.search(r"KSE100 ([\d,]+\.\d+) (-?[\d.]+) \((-?[\d.]+)%\)",
-                            re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fetch(INDICES_URL)))):
-            return {"close": float(hit.group(1).replace(",", "")), "changePct": float(hit.group(3))}
+        board = parse_index_board(fetch(INDICES_URL))
+        if board["close"] is not None:
+            return board
+        LOG.warning("KSE-100 row not found on %s", INDICES_URL)
     except Exception as exc:
         LOG.warning("indices unavailable (%s)", exc)
     return {"close": None, "changePct": None}
@@ -521,7 +546,8 @@ def main() -> dict:
         LOG.info("ledger AVOID calls: %d of %d desk alerts (same-session BUY setup or duplicate suppressed)",
                  len(ledger_alerts), len(alerts))
     excluded = {(session, ticker) for ticker in buy_tickers}
-    audited = log_signals(conn, cur, session, ledger_buys, ledger_alerts, HISTORY_PATH, exclude=excluded)
+    audited = log_signals(conn, cur, session, ledger_buys, ledger_alerts, HISTORY_PATH,
+                          exclude=excluded, history_db=HISTORY_DB)
     kse = index_snapshot()
     fresh = feed_health(OUTPUT_PATH.parent, cur, session_date, kse)
     for feed in fresh["feeds"]:
