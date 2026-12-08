@@ -53,7 +53,7 @@ const num = (value: number | null | undefined) =>
 const signed = (value: number | null | undefined, digits = 2) =>
   value === null || value === undefined || Number.isNaN(value)
     ? "–"
-    : `${value >= 0 ? "+" : ""}${value.toFixed(digits)}%`;
+    : `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(digits)}%`;
 
 const rate = (value: number | null | undefined) =>
   value === null || value === undefined || Number.isNaN(value) ? "—" : `${value.toFixed(1)}%`;
@@ -64,25 +64,41 @@ const returnPct = (entry: LedgerEntry) => entry.returnPct ?? entry.pnlPct ?? 0;
 
 const CLOSED = new Set(["TARGET HIT", "STOPPED / INVALIDATED", "TIME-STOPPED", "AVOID CONFIRMED", "AVOID MISSED"]);
 
+const INK = "text-[#E7EBF0]";
+const BODY = "text-[#98A2B0]";
+const MUTED = "text-[#8A94A2]";
+const DIM = "text-[#67717F]";
+const HAIR = "border-[#1C222B]";
+const UP = "text-[#4FAE8B]";
+const DOWN = "text-[#C4706A]";
+const WARN = "text-[#C6A35F]";
+
+/** Only direction and settlement get colour; everything else is ink on charcoal. */
 const statusTone = (status: string) => {
-  if (status === "TARGET HIT" || status === "AVOID CONFIRMED") {
-    return "border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
-  }
-  if (status === "STOPPED / INVALIDATED" || status === "AVOID MISSED") {
-    return "border-rose-500/40 bg-rose-500/10 text-rose-300";
-  }
-  if (status === "TIME-STOPPED") {
-    return "border-amber-500/40 bg-amber-500/10 text-amber-300";
-  }
-  return "border-slate-800 bg-slate-900/40 text-slate-400";
+  if (status === "TARGET HIT" || status === "AVOID CONFIRMED") return { dot: "bg-[#4FAE8B]", text: UP };
+  if (status === "STOPPED / INVALIDATED" || status === "AVOID MISSED") return { dot: "bg-[#C4706A]", text: DOWN };
+  if (status === "TIME-STOPPED") return { dot: "bg-[#C6A35F]", text: WARN };
+  return { dot: "bg-[#3A4553]", text: MUTED };
 };
 
-function Card({ label, value, hint, tone }: { label: string; value: string; hint: string; tone: string }) {
+function Stat({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  tone?: string;
+}) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 shadow-sm sm:p-4">
-      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>
-      <span className={`mt-1 block font-mono text-xl font-black sm:text-2xl ${tone}`}>{value}</span>
-      <span className="mt-0.5 block text-[10px] text-slate-400">{hint}</span>
+    <div className={`border-b border-r px-3.5 py-2.5 ${HAIR}`}>
+      <div className={`font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>{label}</div>
+      <div className={`mt-1 font-mono text-[17px] font-semibold leading-none tabular-nums ${tone ?? INK}`}>
+        {value}
+      </div>
+      <div className={`mt-1.5 truncate font-mono text-[10px] tabular-nums ${DIM}`}>{sub}</div>
     </div>
   );
 }
@@ -159,33 +175,46 @@ export default function HistoryPage() {
       );
     });
     return [...filtered].sort(
-      (a, b) => (b.session ?? "").localeCompare(a.session ?? "") || a.call.localeCompare(b.call) || a.ticker.localeCompare(b.ticker),
+      (a, b) =>
+        (b.session ?? "").localeCompare(a.session ?? "") ||
+        a.call.localeCompare(b.call) ||
+        a.ticker.localeCompare(b.ticker),
     );
   }, [entries, filter, query]);
 
   const isFiltered = filter !== "ALL" || query.trim().length > 0;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-4">
+      <div className={`flex flex-col gap-3 border-b pb-3 sm:flex-row sm:items-end sm:justify-between ${HAIR}`}>
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-slate-100">Historical Performance</h1>
-          <p className="text-xs text-slate-400">
-            Every buy and avoid the desk issued, re-audited against the latest closing tape on each daily run.
-            {sessionDate ? ` Audited through ${sessionDate}.` : ""}
+          <div className={`font-mono text-[9px] uppercase tracking-[0.22em] ${DIM}`}>
+            Audit ledger · v5 settlement rules
+          </div>
+          <h1 className={`mt-1 text-[21px] font-semibold leading-tight tracking-tight ${INK}`}>
+            Historical Performance
+          </h1>
+          <p className={`mt-1 text-[11px] leading-relaxed ${BODY}`}>
+            Every BUY and AVOID the desk issued, re-marked against each daily close.
+            {sessionDate ? (
+              <>
+                {" "}
+                Marked through <span className="font-mono tabular-nums text-[#C9D0D9]">{sessionDate}</span>.
+              </>
+            ) : null}
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className={`inline-flex w-full shrink-0 overflow-hidden border sm:w-auto ${HAIR}`}>
           {(["ALL", "BUY", "AVOID"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
               aria-pressed={filter === tab}
-              className={`flex-1 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors sm:flex-none ${
+              className={`flex-1 px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors sm:flex-none ${
                 filter === tab
-                  ? "border-slate-900 bg-slate-800 text-white"
-                  : "border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/60"
+                  ? "bg-[#1A212B] text-[#E7EBF0]"
+                  : "text-[#8A94A2] hover:bg-[#12181F] hover:text-[#E7EBF0]"
               }`}
             >
               {tab}
@@ -195,96 +224,61 @@ export default function HistoryPage() {
       </div>
 
       {loaded && stats.buyResolved === 0 && stats.avoidResolved === 0 && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[11px] leading-relaxed text-amber-200">
-          <span className="font-bold">No resolved calls yet — every entry is still in play.</span>{" "}
-          A BUY settles on its target, its stop or the 30-session clock; an AVOID is confirmed or missed once the
-          name moves 1% away from the call close. The rates below stay blank until something settles.
-        </div>
+        <p className={`border-l-2 border-[#3A4553] px-3 py-1.5 text-[11px] leading-relaxed ${BODY}`}>
+          <span className={`font-semibold ${INK}`}>No resolved calls yet.</span> A BUY settles on its target, its stop
+          or the 30-session clock; an AVOID settles once the name moves 1% off the call close.
+        </p>
       )}
 
-      {/* ---- headline audit metrics ---- */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3">
-        <div className="mb-2 flex flex-wrap gap-x-6 gap-y-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          <span className="text-slate-400">Settled vs open</span>
-          <span className="text-emerald-300">
-            {stats.buyWins}W + {stats.buyLosses}L = {stats.buyResolved} BUY settled
-          </span>
-          <span className="text-amber-300">
-            {stats.avoidConfirmed} of {stats.avoidResolved} AVOID calls confirmed · {stats.open} still open
-          </span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Card
-            label="Buy Hit Rate"
-            value={rate(stats.buyHitRatePct)}
-            hint={
-              stats.buyResolved
-                ? `${stats.buyWins} target hits / ${stats.buyLosses} stopped or timed out`
-                : "No BUY settled yet"
-            }
-            tone={stats.buyHitRatePct === null ? "text-slate-500" : "text-emerald-400"}
-          />
-          <Card
-            label="Avoid Success"
-            value={rate(stats.avoidRatePct)}
-            hint={
-              stats.avoidResolved
-                ? `${stats.avoidConfirmed} confirmed / ${stats.avoidMissed} missed`
-                : "No AVOID settled yet"
-            }
-            tone={stats.avoidRatePct === null ? "text-slate-500" : "text-amber-400"}
-          />
-          <Card
-            label="Avg BUY Return"
-            value={signed(stats.avgBuyReturnPct)}
-            hint={`${stats.buys} buys · ${signed(stats.bestBuyReturnPct, 1)} best / ${signed(stats.worstBuyReturnPct, 1)} worst`}
-            tone={(stats.avgBuyReturnPct ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400"}
-          />
-          <Card
-            label="Avg AVOID Saved"
-            value={signed(stats.avgAvoidReturnPct)}
-            hint={`${stats.avoids} avoids · positive = drop avoided`}
-            tone={(stats.avgAvoidReturnPct ?? 0) >= 0 ? "text-amber-400" : "text-rose-400"}
-          />
-        </div>
+      {/* Headline audit metrics */}
+      <div className={`grid grid-cols-2 border-l border-t sm:grid-cols-3 lg:grid-cols-6 ${HAIR}`}>
+        <Stat
+          label="Buy hit rate"
+          value={rate(stats.buyHitRatePct)}
+          sub={stats.buyResolved ? `${stats.buyWins}W / ${stats.buyLosses}L settled` : "none settled"}
+          tone={stats.buyHitRatePct === null ? DIM : undefined}
+        />
+        <Stat
+          label="Avoid success"
+          value={rate(stats.avoidRatePct)}
+          sub={
+            stats.avoidResolved
+              ? `${stats.avoidConfirmed} confirmed / ${stats.avoidMissed} missed`
+              : "none resolved"
+          }
+          tone={stats.avoidRatePct === null ? DIM : undefined}
+        />
+        <Stat
+          label="Avg BUY return"
+          value={signed(stats.avgBuyReturnPct)}
+          sub={`${stats.buys} buys · best ${signed(stats.bestBuyReturnPct, 1)}`}
+          tone={(stats.avgBuyReturnPct ?? 0) >= 0 ? UP : DOWN}
+        />
+        <Stat
+          label="Avg AVOID saved"
+          value={signed(stats.avgAvoidReturnPct)}
+          sub={`${stats.avoids} avoids · positive = drop avoided`}
+          tone={(stats.avgAvoidReturnPct ?? 0) >= 0 ? UP : DOWN}
+        />
+        <Stat
+          label="Avg settled P&L"
+          value={signed(stats.avgReturnPct)}
+          sub={`${closedRows.length} settled calls`}
+          tone={(stats.avgReturnPct ?? 0) >= 0 ? UP : DOWN}
+        />
+        <Stat
+          label="Open exposure"
+          value={String(stats.open)}
+          sub={`of ${stats.total} logged · ${stats.buys} BUY / ${stats.avoids} AVOID`}
+        />
       </div>
 
-      {/* ---- outcome breakdown ---- */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3">
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Setup Outcome Breakdown — settled calls only
-        </h3>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/8 px-3 py-2 text-center">
-            <div className="font-mono text-lg font-black text-emerald-300">{stats.buyWins}</div>
-            <div className="text-[10px] text-slate-400">BUY target hits</div>
-          </div>
-          <div className="rounded-lg border border-rose-500/25 bg-rose-500/8 px-3 py-2 text-center">
-            <div className="font-mono text-lg font-black text-rose-300">{stats.buyLosses}</div>
-            <div className="text-[10px] text-slate-400">BUY stopped / timed out</div>
-          </div>
-          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/8 px-3 py-2 text-center">
-            <div className="font-mono text-lg font-black text-emerald-300">{stats.avoidConfirmed}</div>
-            <div className="text-[10px] text-slate-400">AVOID confirmed</div>
-          </div>
-          <div className="rounded-lg border border-rose-500/25 bg-rose-500/8 px-3 py-2 text-center">
-            <div className="font-mono text-lg font-black text-rose-300">{stats.avoidMissed}</div>
-            <div className="text-[10px] text-slate-400">AVOID missed</div>
-          </div>
-        </div>
-        <div className="mt-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-[11px] text-slate-400">
-          {stats.total} signals logged · {closedRows.length} settled · {stats.open} open ·{" "}
-          {stats.avgReturnPct === null ? "no settled P&L yet" : `${signed(stats.avgReturnPct)} average across settled calls`}.
-          Returns are marked from the call session close on every daily pipeline run.
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
-        {/* Search + result count */}
-        <div className="flex flex-col gap-2 border-b border-slate-800 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className={`overflow-hidden border ${HAIR}`}>
+        {/* Toolbar */}
+        <div className={`flex flex-col gap-2 border-b p-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${HAIR}`}>
           <div className="relative w-full sm:max-w-xs">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <span className={`pointer-events-none absolute inset-y-0 left-2.5 flex items-center ${DIM}`}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" />
               </svg>
@@ -295,12 +289,12 @@ export default function HistoryPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search ticker, date, status…"
               aria-label="Search the audit ledger"
-              className="w-full rounded-lg border border-slate-800 bg-slate-900/60 py-2 pl-9 pr-3 font-sans text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-600 focus:outline-none focus:ring-1 focus:ring-slate-700"
+              className={`w-full border bg-[#0B0F14] py-1.5 pl-8 pr-2.5 font-mono text-[11px] text-[#E7EBF0] placeholder:text-[#67717F] focus:border-[#3A4553] focus:outline-none ${HAIR}`}
             />
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-slate-400">
-            <span className="font-mono font-semibold text-slate-300">
-              {rows.length} {rows.length === 1 ? "row" : "rows"}
+          <div className={`flex items-center gap-2.5 font-mono text-[10px] tabular-nums ${DIM}`}>
+            <span>
+              <span className="text-[#C9D0D9]">{rows.length}</span> of {entries.length} rows
             </span>
             {isFiltered && (
               <button
@@ -309,7 +303,7 @@ export default function HistoryPage() {
                   setQuery("");
                   setFilter("ALL");
                 }}
-                className="rounded border border-slate-800 px-2 py-0.5 font-semibold text-slate-400 transition-colors hover:bg-slate-800/60"
+                className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#8A94A2] transition-colors hover:bg-[#12181F] hover:text-[#E7EBF0] ${HAIR}`}
               >
                 Reset
               </button>
@@ -317,97 +311,98 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        {/* Horizontal scroll on small screens, full table on desktop */}
         <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-          <table className="w-full min-w-[1180px] text-left font-mono text-xs">
-            <thead className="border-b border-slate-800 bg-slate-900/40 text-[10px] uppercase tracking-wide text-slate-400">
+          <table className="w-full min-w-[1120px] text-left font-mono text-[11px]">
+            <thead
+              className={`sticky top-0 z-10 border-b bg-[#0B0F14] text-[9px] uppercase tracking-[0.14em] text-[#67717F] ${HAIR}`}
+            >
               <tr>
-                <th className="px-3 py-3 sm:px-4">Date</th>
-                <th className="px-3 py-3 sm:px-4">Ticker</th>
-                <th className="px-3 py-3 sm:px-4">Call</th>
-                <th className="px-3 py-3 text-right sm:px-4">Entry</th>
-                <th className="px-3 py-3 text-right sm:px-4">Stop</th>
-                <th className="px-3 py-3 text-right sm:px-4">Target</th>
-                <th className="px-3 py-3 text-right sm:px-4">Exit</th>
-                <th className="px-3 py-3 text-right sm:px-4">Latest</th>
-                <th className="px-3 py-3 text-right sm:px-4">Return</th>
-                <th className="px-3 py-3 text-right sm:px-4">Max Gain</th>
-                <th className="px-3 py-3 text-right sm:px-4">Max DD</th>
-                <th className="px-3 py-3 text-right sm:px-4">Sess</th>
-                <th className="px-3 py-3 text-center sm:px-4">Status</th>
-                <th className="px-3 py-3 font-sans sm:px-4">Basis</th>
+                <th className="px-2.5 py-2 font-medium">Date</th>
+                <th className="px-2.5 py-2 font-medium">Ticker</th>
+                <th className="px-2.5 py-2 font-medium">Call</th>
+                <th className="px-2.5 py-2 text-right font-medium">Entry</th>
+                <th className="px-2.5 py-2 text-right font-medium">Stop</th>
+                <th className="px-2.5 py-2 text-right font-medium">Target</th>
+                <th className="px-2.5 py-2 text-right font-medium">Exit</th>
+                <th className="px-2.5 py-2 text-right font-medium">Mark</th>
+                <th className="px-2.5 py-2 text-right font-medium">Ret</th>
+                <th className="px-2.5 py-2 text-right font-medium">Max gain</th>
+                <th className="px-2.5 py-2 text-right font-medium">Max DD</th>
+                <th className="px-2.5 py-2 text-right font-medium">Sess</th>
+                <th className="px-2.5 py-2 font-medium">Status</th>
+                <th className="px-2.5 py-2 font-sans font-medium">Basis</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody>
               {rows.map((entry, index) => {
                 const ret = returnPct(entry);
                 const mark = entry.exitPrice ?? latestPrice(entry);
+                const tone = statusTone(entry.status);
                 return (
-                  <tr key={`${entry.date}-${entry.ticker}-${entry.call}-${index}`} className="hover:bg-slate-800/60">
-                    <td className="whitespace-nowrap px-3 py-3 text-[11px] text-slate-400 sm:px-4">{entry.date}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-sm font-bold text-slate-100 sm:px-4">{entry.ticker}</td>
-                    <td className="whitespace-nowrap px-3 py-3 sm:px-4">
-                      <span
-                        className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
-                          entry.call === "BUY"
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                            : "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                        }`}
-                      >
-                        {entry.call}
-                      </span>
+                  <tr
+                    key={`${entry.date}-${entry.ticker}-${entry.call}-${index}`}
+                    className="border-b border-[#141A22] transition-colors last:border-b-0 hover:bg-[#10161D]"
+                  >
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-[10px] tabular-nums ${MUTED}`}>
+                      {entry.date}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-300 sm:px-4">
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-[12px] font-semibold tracking-wide ${INK}`}>
+                      {entry.ticker}
+                    </td>
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-[10px] font-semibold tracking-[0.1em] ${
+                      entry.call === "BUY" ? UP : DOWN
+                    }`}>
+                      {entry.call}
+                    </td>
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#C9D0D9]`}>
                       {num(entryPrice(entry))}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-rose-400 sm:px-4">
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#A98480]`}>
                       {num(entry.stop)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-emerald-400 sm:px-4">
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#8FB6A6]`}>
                       {num(entry.target)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-300 sm:px-4">
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums ${MUTED}`}>
                       {num(entry.exitPrice)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right font-bold text-slate-100 sm:px-4">
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right font-semibold tabular-nums ${INK}`}>
                       {num(mark)}
                     </td>
                     <td
-                      className={`whitespace-nowrap px-3 py-3 text-right font-bold sm:px-4 ${
-                        ret >= 0 ? "text-emerald-400" : "text-rose-400"
+                      className={`whitespace-nowrap px-2.5 py-[7px] text-right font-semibold tabular-nums ${
+                        ret >= 0 ? UP : DOWN
                       }`}
                     >
                       {signed(ret, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right text-emerald-400/90 sm:px-4">
+                    <td className="whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#7F9E92]">
                       {signed(entry.maxGainPct, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right text-rose-400/90 sm:px-4">
+                    <td className="whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#A98480]">
                       {signed(entry.maxDrawdownPct, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right text-slate-400 sm:px-4">
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums ${MUTED}`}>
                       {entry.sessionsElapsed ?? "–"}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-center sm:px-4">
-                      <span
-                        className={`inline-block rounded-full border px-2.5 py-1 text-[10px] font-bold ${statusTone(entry.status)}`}
-                      >
-                        {entry.status}
+                    <td className="whitespace-nowrap px-2.5 py-[7px]">
+                      <span className="inline-flex items-baseline gap-1.5">
+                        <span className={`h-1 w-1 shrink-0 translate-y-[-1px] rounded-full ${tone.dot}`} />
+                        <span className={`text-[10px] ${tone.text}`}>{entry.status}</span>
                       </span>
                     </td>
-                    <td
-                      className="max-w-xs px-3 py-3 font-sans text-[11px] text-slate-400 sm:px-4"
-                      title={entry.notes}
-                    >
-                      <span className="block truncate font-semibold text-slate-300">{entry.label ?? entry.call}</span>
-                      <span className="block truncate">{entry.notes}</span>
+                    <td className="max-w-[19rem] px-2.5 py-[7px] font-sans" title={entry.notes}>
+                      <span className={`block truncate text-[10px] font-medium ${MUTED}`}>
+                        {entry.label ?? entry.call}
+                      </span>
+                      <span className={`block truncate text-[10px] ${DIM}`}>{entry.notes}</span>
                     </td>
                   </tr>
                 );
               })}
               {loaded && rows.length === 0 && (
                 <tr>
-                  <td colSpan={14} className="px-4 py-8 text-center font-sans text-xs text-slate-500">
+                  <td colSpan={14} className={`px-4 py-7 text-center font-sans text-[11px] ${DIM}`}>
                     {isFiltered
                       ? "No calls match this filter — clear the search to see the full ledger."
                       : "No audited signals yet — the ledger fills each time the close is processed."}
@@ -418,9 +413,13 @@ export default function HistoryPage() {
           </table>
         </div>
 
-        <p className="border-t border-slate-800 px-3 py-2 text-center text-[10px] text-slate-500 lg:hidden">
-          Swipe the table sideways to see every column.
-        </p>
+        <div className={`flex flex-wrap items-center justify-between gap-2 border-t px-2.5 py-2 font-mono text-[10px] tabular-nums ${HAIR} ${DIM}`}>
+          <span>
+            {stats.buyWins} target hits · {stats.buyLosses} stopped/timed out · {stats.avoidConfirmed} avoided
+            correctly · {stats.open} open
+          </span>
+          <span className="lg:hidden">Swipe the table sideways.</span>
+        </div>
       </div>
     </div>
   );

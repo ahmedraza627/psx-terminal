@@ -8,7 +8,9 @@ html {
 
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.006em;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Numbers on a desk line up or they are unreadable. */
@@ -17,9 +19,10 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
-/* Bold and sharp text rendering for clear visibility */
-h1, h2, h3, h4, .font-bold, .font-extrabold {
-  font-weight: 800 !important;
+/* Hierarchy comes from size and colour, not weight everywhere. */
+h1, h2, h3, h4 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 /* Custom selection matching theme */

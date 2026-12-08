@@ -94,28 +94,10 @@ type AlphaBrief = {
   marketRegime: { regime: string; posture: string };
 };
 
-type FeedHealthItem = {
-  id: string;
-  label: string;
-  kind: "live" | "reference" | string;
-  asOf: string | null;
-  stale: boolean;
-};
-
-type FeedHealth = {
-  sessionDate: string;
-  expectedSessionDate?: string;
-  sessionFresh?: boolean;
-  generatedAt: string;
-  staleFeeds: string[];
-  feeds: FeedHealthItem[];
-};
-
 type Latest = {
   sessionDate: string;
   expectedSessionDate?: string;
   sessionFresh?: boolean;
-  feedHealth?: FeedHealth;
   kse100?: { close: number | null; changePct: number | null };
   sbpRate?: number;
   institutionalSetups?: InstitutionalSetup[];
@@ -149,12 +131,12 @@ const pct = (value: number | null | undefined, digits = 2) =>
 const signedPct = (value: number | null | undefined, digits = 1) =>
   value === null || value === undefined || Number.isNaN(value)
     ? "—"
-    : `${value >= 0 ? "+" : ""}${value.toFixed(digits)}%`;
+    : `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(digits)}%`;
 
 const pkrM = (value: number | null | undefined) => {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   const millions = value / 1_000_000;
-  return `PKR ${millions >= 0 ? "+" : "−"}${Math.abs(millions).toLocaleString("en-PK", {
+  return `${millions >= 0 ? "+" : "−"}${Math.abs(millions).toLocaleString("en-PK", {
     maximumFractionDigits: 0,
   })}M`;
 };
@@ -167,112 +149,126 @@ const shortDate = (iso: string | null | undefined) => {
     : parsed.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 };
 
-const REGIME_TONE: Record<string, string> = {
-  TRENDING: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  CHOPPY: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  STRESS: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-  UNKNOWN: "border-slate-800 bg-slate-900/40 text-slate-400",
+const seasonalityLine = (s: Seasonality) =>
+  [
+    s.status,
+    s.coverage === "SECTOR" ? `${s.month ?? "—"} sector` : s.month,
+    s.winRate60Pct === null ? null : `60d win ${pct(s.winRate60Pct, 0)}%`,
+    s.avgForward60Pct === null ? null : `avg ${signedPct(s.avgForward60Pct)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+const setupMeta = (setup: InstitutionalSetup) => {
+  const m = setup.metrics;
+  const parts: string[] = [];
+  const vol = m.volumeRatio50 ?? m.volumeRatio20;
+  if (vol !== null && vol !== undefined) parts.push(`vol ${pct(vol)}x`);
+  if (m.dryUpRatio !== null && m.dryUpRatio !== undefined) parts.push(`dry-up ${pct(m.dryUpRatio * 100, 0)}%`);
+  if (m.freeFloatPct !== null && m.freeFloatPct !== undefined) parts.push(`float ${pct(m.freeFloatPct, 1)}%`);
+  if (setup.floatTurnover.pct !== null) parts.push(`turnover ${pct(setup.floatTurnover.pct)}%`);
+  if (m.ret20dPct !== null && m.ret20dPct !== undefined) parts.push(`20d ${signedPct(m.ret20dPct)}`);
+  if (m.peRatio !== null && m.peRatio !== undefined) parts.push(`p/e ${pct(m.peRatio)}`);
+  return parts.join("  ·  ");
 };
 
-const STRATEGY_TONE: Record<string, string> = {
-  "FIPI/LIPI ABSORPTION": "border-blue-500/40 bg-blue-500/10 text-blue-300",
-  "PUCARS CATALYST": "border-violet-500/40 bg-violet-500/10 text-violet-300",
-  "INSIDER / FORM 31-32": "border-indigo-500/40 bg-indigo-500/10 text-indigo-300",
-  "LOW-FLOAT SQUEEZE": "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  "LoR TRAP": "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
-  "SEASONAL ALIGNED": "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  "POCKET PIVOT": "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
-  "VOLUME DRY-UP": "border-teal-500/40 bg-teal-500/10 text-teal-300",
+/* ---------- restrained institutional palette ---------- */
+
+const INK = "text-[#E7EBF0]";
+const BODY = "text-[#98A2B0]";
+const MUTED = "text-[#8A94A2]";
+const DIM = "text-[#67717F]";
+const HAIR = "border-[#1C222B]";
+const PANEL = "border border-[#1C222B] bg-[#0B0F14]";
+const UP = "text-[#4FAE8B]";
+const DOWN = "text-[#C4706A]";
+const WARN = "text-[#C6A35F]";
+
+const REGIME_DOT: Record<string, string> = {
+  TRENDING: "bg-[#4FAE8B]",
+  CHOPPY: "bg-[#C6A35F]",
+  STRESS: "bg-[#C4706A]",
+  UNKNOWN: "bg-[#3A4553]",
 };
 
-const SEASONAL_TONE: Record<string, string> = {
-  "ACCUMULATION WINDOW ACTIVE": "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  "EXTENDED / WAIT PULLBACK": "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  WATCH: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-};
-
-const ALERT_TONE: Record<string, string> = {
-  "FREE-FLOAT DISTRIBUTION": "border-rose-500/40 bg-rose-500/10 text-rose-300",
-  "INSTITUTIONAL DISTRIBUTION": "border-orange-500/40 bg-orange-500/10 text-orange-300",
-  "RETAIL-CHASED EXTENSION": "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  "LoR PREMIUM TRAP": "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
-  "DEAD-CAPITAL TIME-STOP": "border-slate-500/40 bg-slate-500/10 text-slate-300",
-  "STALE / NON-TRADED": "border-slate-600/40 bg-slate-600/10 text-slate-300",
-};
-
-function Tag({ children }: { children: React.ReactNode }) {
+function Field({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: string;
+}) {
   return (
-    <span className="rounded border border-slate-700/70 bg-slate-800/50 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-slate-400">
-      {children}
+    <div className="min-w-0">
+      <div className={`font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>{label}</div>
+      <div className={`mt-0.5 truncate font-mono text-[12px] font-medium tabular-nums ${tone ?? INK}`}>
+        {value}
+      </div>
+      {sub ? (
+        <div className={`mt-0.5 truncate font-mono text-[10px] tabular-nums ${DIM}`}>{sub}</div>
+      ) : null}
+    </div>
+  );
+}
+
+function Kpi({
+  label,
+  value,
+  sub,
+  tone,
+  className,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  tone?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`min-w-0 px-3.5 py-3 ${className ?? ""}`}>
+      <div className={`font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>{label}</div>
+      <div className={`mt-1 font-mono text-[17px] font-semibold leading-none tabular-nums ${tone ?? INK}`}>
+        {value}
+      </div>
+      <div className={`mt-1.5 truncate font-mono text-[10px] tabular-nums ${DIM}`}>{sub}</div>
+    </div>
+  );
+}
+
+function Confluence({ confluence }: { confluence: InstitutionalSetup["confluence"] }) {
+  const ratio = confluence.max ? confluence.score / confluence.max : 0;
+  const tone = ratio >= 5 / 6 ? UP : ratio >= 3 / 6 ? WARN : BODY;
+  return (
+    <span
+      className="inline-flex items-center gap-2"
+      title={confluence.layers.map((layer) => `${layer.label}: ${layer.met ? "met" : "missing"}`).join(" · ")}
+    >
+      <span className="flex items-end gap-[3px]">
+        {confluence.layers.map((layer) => (
+          <span
+            key={layer.key}
+            className={`h-2.5 w-[5px] ${layer.met ? "bg-[#4FAE8B]" : "bg-[#252D38]"}`}
+          />
+        ))}
+      </span>
+      <span className={`font-mono text-[11px] tabular-nums ${tone}`}>
+        {confluence.score}
+        <span className={DIM}>/{confluence.max}</span>
+      </span>
     </span>
   );
 }
 
-function Metric({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: string }) {
+function BoardHeading({ title, note }: { title: string; note: string }) {
   return (
-    <div className="rounded-xl border border-slate-800/80 bg-slate-950/40 px-4 py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{label}</div>
-      <div className={`mt-1 font-mono text-sm font-bold tabular-nums sm:text-base ${tone ?? "text-slate-100"}`}>
-        {value}
-      </div>
-      {hint ? <div className="mt-0.5 text-[10px] leading-snug text-slate-500">{hint}</div> : null}
-    </div>
-  );
-}
-
-function SectionHeading({ title, count, tone }: { title: string; count?: string; tone?: string }) {
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3 sm:px-5">
-      <h2 className="text-base font-bold text-slate-100">{title}</h2>
-      {count ? (
-        <span className={`rounded border px-2 py-0.5 text-[10px] font-bold ${tone ?? "border-slate-800 bg-slate-900/40 text-slate-400"}`}>
-          {count}
-        </span>
-      ) : null}
+    <header className={`flex flex-wrap items-baseline justify-between gap-2 border-b px-3.5 py-2.5 sm:px-4 ${HAIR}`}>
+      <h2 className={`font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${MUTED}`}>{title}</h2>
+      <span className={`font-mono text-[10px] tabular-nums ${DIM}`}>{note}</span>
     </header>
-  );
-}
-
-function ConfluenceBar({ confluence }: { confluence: InstitutionalSetup["confluence"] }) {
-  const ratio = confluence.max ? confluence.score / confluence.max : 0;
-  const tone =
-    ratio >= 5 / 6 ? "text-emerald-300" : ratio >= 3 / 6 ? "text-amber-300" : "text-slate-300";
-  return (
-    <div className="flex items-center gap-2">
-      <span className={`font-mono text-[11px] font-bold tabular-nums ${tone}`}>
-        {confluence.score}/{confluence.max}
-      </span>
-      <div className="flex gap-1">
-        {confluence.layers.map((layer) => (
-          <span
-            key={layer.key}
-            title={`${layer.label}: ${layer.met ? "met" : "missing"}`}
-            className={`h-1.5 w-4 rounded-sm ${layer.met ? "bg-emerald-400/80" : "bg-slate-700"}`}
-          />
-        ))}
-      </div>
-      <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-slate-500">confluence</span>
-    </div>
-  );
-}
-
-function SeasonalityBadge({ seasonality }: { seasonality: Seasonality }) {
-  const tone = SEASONAL_TONE[seasonality.status] ?? "border-slate-800 bg-slate-900/40 text-slate-400";
-  return (
-    <div className={`rounded-lg border px-2.5 py-2 ${tone}`}>
-      <div className="text-[9px] font-bold uppercase tracking-[0.12em] opacity-80">
-        Seasonality · {seasonality.month ?? "—"}
-      </div>
-      <div className="mt-0.5 text-[10px] font-semibold leading-snug">
-        {seasonality.status}
-        {seasonality.coverage === "SECTOR" ? " · sector" : ""}
-      </div>
-      <div className="mt-0.5 font-mono text-[10px] tabular-nums opacity-80">
-        {seasonality.winRate60Pct === null ? "60d win —" : `60d win ${pct(seasonality.winRate60Pct, 0)}%`}
-        {" · "}
-        {seasonality.avgForward60Pct === null ? "avg —" : `avg ${signedPct(seasonality.avgForward60Pct)}`}
-      </div>
-    </div>
   );
 }
 
@@ -286,246 +282,197 @@ export default function DailyDeskPage() {
   const regime = alpha?.marketRegime.regime ?? "UNKNOWN";
   const kse = latest?.kse100;
   const kseUp = (kse?.changePct ?? 0) >= 0;
-  const ksePrint = (value: number | null | undefined) =>
-    value === null || value === undefined || Number.isNaN(value)
-      ? "—"
-      : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
   const breadth = desk?.macroBreadthPct ?? null;
-  const breadthOk = breadth !== null && breadth >= (desk?.macroBreadthFloorPct ?? 40);
+  const breadthFloor = desk?.macroBreadthFloorPct ?? 40;
+  const breadthOk = breadth !== null && breadth >= breadthFloor;
   const regimeAsOf = alpha?.sessionDate ?? null;
   const regimeStale = Boolean(regimeAsOf && latest && regimeAsOf !== latest.sessionDate);
-  // Strict session-day freshness: every feed is judged against the trading day this
-  // run must certify, and a stale one keeps the date it really carries.
-  const expected = latest?.feedHealth?.expectedSessionDate ?? latest?.expectedSessionDate ?? latest?.sessionDate ?? null;
+  const expected = latest?.expectedSessionDate ?? latest?.sessionDate ?? null;
   const sessionFresh = latest
-    ? latest.feedHealth?.sessionFresh ?? latest.sessionFresh ?? (expected !== null && latest.sessionDate === expected)
+    ? latest.sessionFresh ?? (expected !== null && latest.sessionDate === expected)
     : true;
-  const staleFeeds = (latest?.feedHealth?.feeds ?? []).filter((feed) => feed.stale);
+  const inputs = desk
+    ? [
+        `NCCPL ${desk.flowSession ?? "not stored"}`,
+        `${desk.flowSessions} sessions`,
+        `${desk.sectorsTracked} sectors`,
+        `${desk.catalystEvents} catalyst filings`,
+        `dry-up ${desk.dryUpBandPct?.join("–") ?? "20–30"}%`,
+        `pivot ${desk.pocketPivotMultiple ?? 2}x`,
+        `time-stop ${desk.timeStopSessions ?? 30}`,
+        `${desk.carryTrapsSuppressed ?? 0} carry traps suppressed`,
+      ].join("   ·   ")
+    : null;
 
   return (
-    <div className="space-y-5">
-      <header className="min-w-0">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-400/80">
-          PSX · six-layer pre-breakout desk
-        </span>
-        <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-50 sm:text-2xl">Today&apos;s Trade Desk</h1>
+    <div className="space-y-4">
+      <header className={`flex flex-wrap items-end justify-between gap-3 border-b pb-3 ${HAIR}`}>
+        <div className="min-w-0">
+          <div className={`font-mono text-[9px] uppercase tracking-[0.22em] ${DIM}`}>
+            PSX · Institutional Equity Desk
+          </div>
+          <h1 className={`mt-1 text-[21px] font-semibold leading-tight tracking-tight ${INK}`}>
+            Today&apos;s Trade Desk
+          </h1>
+        </div>
+        <div className={`flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-[11px] tabular-nums ${MUTED}`}>
+          <span className="uppercase tracking-[0.14em]">
+            Session <span className={`ml-1 ${INK}`}>{latest?.sessionDate ?? "—"}</span>
+          </span>
+          <span className="hidden h-3 w-px bg-[#252D38] sm:block" />
+          <span className="uppercase tracking-[0.14em]">
+            EOD close{" "}
+            <span className={`ml-1 ${sessionFresh ? UP : WARN}`}>
+              {sessionFresh ? "certified" : `stale · expected ${expected}`}
+            </span>
+          </span>
+        </div>
       </header>
 
       {!latest && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-          No signal file yet — run <code className="font-mono">python backend/scripts/process_daily_tape.py</code>.
+        <div className={`${PANEL} px-4 py-3 text-[12px] ${BODY}`}>
+          No signal file yet — run{" "}
+          <code className="font-mono text-[11px] text-[#C6A35F]">python backend/scripts/process_daily_tape.py</code>.
         </div>
       )}
 
-      {/* Session-day freshness strip */}
-      {latest ? (
-        <section className="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-4 py-2.5 sm:px-5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span
-              className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide ${
-                sessionFresh
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : "border-amber-500/50 bg-amber-500/10 text-amber-300"
-              }`}
-            >
-              {sessionFresh ? `SESSION ${latest.sessionDate}` : `SESSION STALE · TAPE ${latest.sessionDate}`}
-            </span>
-            <span className="font-mono text-[10px] text-slate-500">
-              {sessionFresh
-                ? "certified close for today"
-                : `expected ${expected} · feeds are marked with the date they really carry`}
-            </span>
-            {staleFeeds.length > 0 ? (
-              <details className="min-w-0">
-                <summary className="cursor-pointer font-mono text-[10px] font-semibold text-amber-300/90 marker:text-amber-400/70">
-                  {staleFeeds.length} feed{staleFeeds.length === 1 ? "" : "s"} not updated for {expected}
-                </summary>
-                <ul className="mt-1.5 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-                  {staleFeeds.map((feed) => (
-                    <li
-                      key={feed.id}
-                      className="flex items-baseline justify-between gap-2 rounded border border-amber-500/20 bg-amber-500/5 px-2 py-1"
-                    >
-                      <span className="truncate text-[10px] text-slate-300">{feed.label}</span>
-                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-amber-300/90">
-                        as of {feed.asOf ?? "never"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : (
-              <span className="font-mono text-[10px] text-emerald-400/80">every feed on session</span>
-            )}
-          </div>
-        </section>
-      ) : null}
-
-      {/* Layer 1 + macro posture */}
-      <section className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40">
-        <SectionHeading title="Market &amp; Rate Posture" />
-        <div className="p-4 sm:p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Metric
-              label="SBP Policy Rate"
-              value={`${pct(sbpRate, 2)}%`}
-              hint="Ceiling 13.00% · Floor 11.00%"
-              tone="text-slate-50"
-            />
-            <Metric
-              label="Session"
-              value={latest?.sessionDate ?? "—"}
-              hint={sessionFresh ? "Certified close" : `Not ${expected} · stale tape`}
-              tone={sessionFresh ? "text-slate-50" : "text-amber-300"}
-            />
-            <Metric
-              label="KSE-100"
-              value={kse?.close === null || kse?.close === undefined
-                ? "—"
-                : `${money(kse.close)}  ${ksePrint(kse.changePct)}`}
-              hint="Index close · daily change"
-              tone={kse?.close === null || kse?.close === undefined ? "text-slate-400" : kseUp ? "text-emerald-300" : "text-rose-300"}
-            />
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded border px-2 py-0.5 text-[10px] font-bold tracking-wide ${
-                REGIME_TONE[regime] ?? REGIME_TONE.UNKNOWN
-              }`}
-            >
-              {regime}
-            </span>
-            {regimeStale && (
-              <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-300">
-                REGIME AS OF {regimeAsOf} · STALE
-              </span>
-            )}
-            <p className="text-[11px] leading-relaxed text-slate-400">
-              {alpha
-                ? `${regimeStale ? `Archived ${regimeAsOf} read: ` : ""}${alpha.marketRegime.posture}`
-                : "Regime read unavailable for this session."}
-            </p>
-          </div>
-
-          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
-            At a {pct(sbpRate, 2)}% policy rate the desk only pays up when the six layers line up: a supportive
-            macro tape, a current-month seasonal window, institutional absorption or an insider filing, a live
-            corporate catalyst, volume dry-up into a pocket pivot, and a clean exit with no free-float distribution.
-          </p>
-
-          {desk ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Tag>
-                breadth {breadth === null ? "—" : `${pct(breadth, 0)}%`} above 50d
-                {breadthOk ? " ✓" : " ✗"}
-              </Tag>
-              <Tag>NCCPL flows {desk.flowSession ?? "not stored"}</Tag>
-              <Tag>{desk.sectorsTracked} sectors · {desk.flowSessions} sessions</Tag>
-              <Tag>Institutions {pkrM(desk.institutionalNetPkr)}</Tag>
-              <Tag>{desk.catalystEvents} PUCARS / insider filings</Tag>
-              <Tag>dry-up {desk.dryUpBandPct?.join("–") ?? "20–30"}% · pivot {desk.pocketPivotMultiple ?? 2}x</Tag>
-              <Tag>time-stop {desk.timeStopSessions ?? 30} sessions</Tag>
-              {desk.carryTrapsSuppressed ? (
-                <Tag>{desk.carryTrapsSuppressed} carry trap{desk.carryTrapsSuppressed === 1 ? "" : "s"} suppressed · setup conflict</Tag>
-              ) : null}
-            </div>
-          ) : null}
+      {/* Posture */}
+      <section className={`${PANEL} overflow-hidden`}>
+        <BoardHeading title="Market & Rate Posture" note={`SBP floor 11.00% · ceiling 13.00%`} />
+        <div className="grid grid-cols-2 divide-[#1C222B] sm:grid-cols-4 sm:divide-x">
+          <Kpi
+            label="SBP policy rate"
+            value={`${pct(sbpRate, 2)}%`}
+            sub="Overnight target"
+            className={`border-b border-[#1C222B] sm:border-b-0 ${HAIR}`}
+          />
+          <Kpi
+            label="KSE-100"
+            value={money(kse?.close)}
+            sub={
+              kse?.changePct === null || kse?.changePct === undefined
+                ? "Index close"
+                : `${signedPct(kse.changePct, 2)} on the session`
+            }
+            tone={kse?.close === null || kse?.close === undefined ? MUTED : kseUp ? UP : DOWN}
+            className={`border-b border-l border-[#1C222B] sm:border-b-0 ${HAIR}`}
+          />
+          <Kpi
+            label="Macro breadth"
+            value={breadth === null ? "—" : `${pct(breadth, 1)}%`}
+            sub={`vs ${pct(breadthFloor, 0)}% floor · ${breadthOk ? "pass" : "fail"}`}
+            tone={breadthOk ? UP : DOWN}
+            className={`border-b border-[#1C222B] sm:border-b-0 sm:border-l ${HAIR}`}
+          />
+          <Kpi
+            label="Institutions · 10s"
+            value={`PKR ${pkrM(desk?.institutionalNetPkr)}`}
+            sub={`NCCPL through ${desk?.flowSession ?? "—"}`}
+            tone={(desk?.institutionalNetPkr ?? 0) >= 0 ? UP : DOWN}
+            className="border-l border-[#1C222B]"
+          />
         </div>
+
+        <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t px-3.5 py-2.5 sm:px-4 ${HAIR}`}>
+          <span className="inline-flex items-center gap-1.5">
+            <span className={`h-1.5 w-1.5 rounded-full ${REGIME_DOT[regime] ?? REGIME_DOT.UNKNOWN}`} />
+            <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.16em] ${INK}`}>{regime}</span>
+          </span>
+          {regimeStale && (
+            <span className={`font-mono text-[9px] uppercase tracking-[0.14em] ${WARN}`}>
+              as of {regimeAsOf} · stale
+            </span>
+          )}
+          <p className={`min-w-0 text-[11px] leading-relaxed ${BODY}`}>
+            {alpha
+              ? `${regimeStale ? `Archived ${regimeAsOf} read: ` : ""}${alpha.marketRegime.posture}`
+              : "Regime read unavailable for this session."}
+          </p>
+        </div>
+
+        {inputs ? (
+          <div className={`border-t px-3.5 py-2 sm:px-4 font-mono text-[10px] leading-relaxed tabular-nums ${HAIR} ${DIM}`}>
+            {inputs}
+          </div>
+        ) : null}
       </section>
 
-      {/* Top 5 institutional setups */}
-      <section className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40">
-        <SectionHeading
-          title="Top 5 Institutional Setups"
-          count={`${setups.length} / 5`}
-          tone="border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+      {/* Top setups */}
+      <section className={`${PANEL} overflow-hidden`}>
+        <BoardHeading
+          title="Buy Board · Top Setups"
+          note={`${setups.length} shown · min ${desk?.minConfluence ?? 3}/6 layers`}
         />
         {setups.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-slate-500 sm:px-5">
-            No name clears three of the six framework layers this session — no flow, catalyst, dry-up or seasonal
-            edge is stored for the tape.
+          <p className={`px-4 py-7 text-center text-[11px] ${DIM}`}>
+            No name clears three of the six framework layers this session.
           </p>
         ) : (
-          <div className="divide-y divide-slate-800/70">
+          <div className="divide-y divide-[#161C24]">
             {setups.map((setup) => (
-              <article key={`${setup.strategy}-${setup.ticker}`} className="px-4 py-3.5 sm:px-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-slate-50">{setup.ticker}</span>
-                    <span className="font-mono text-[10px] text-slate-500">{setup.sector}</span>
-                    <span
-                      className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold ${
-                        STRATEGY_TONE[setup.strategy] ?? "border-slate-700 bg-slate-800/60 text-slate-300"
-                      }`}
-                    >
+              <article key={`${setup.strategy}-${setup.ticker}`} className="px-3.5 py-3 sm:px-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <span className={`font-mono text-[13px] font-semibold tracking-wide ${INK}`}>{setup.ticker}</span>
+                    <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${DIM}`}>{setup.sector}</span>
+                    <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${MUTED}`}>
                       {setup.strategy}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <ConfluenceBar confluence={setup.confluence} />
-                    <span className="font-mono text-sm font-bold tabular-nums text-slate-200">
-                      PKR {money(setup.close)}
+                  <div className="flex items-baseline gap-4 font-mono text-[11px] tabular-nums">
+                    <Confluence confluence={setup.confluence} />
+                    <span className={`text-[13px] font-semibold ${INK}`}>
+                      <span className={`mr-1 text-[9px] uppercase tracking-[0.14em] ${DIM}`}>PKR</span>
+                      {money(setup.close)}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-[1fr_17rem]">
-                  <div className="space-y-1.5">
-                    <div>
-                      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        Trigger condition
-                      </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">{setup.trigger}</p>
-                    </div>
-                    <div>
-                      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        Ignition trigger
-                      </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-cyan-200/90">{setup.ignition}</p>
-                    </div>
-                    <div>
-                      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        Entry zone
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[11px] font-bold tabular-nums text-emerald-300">
-                          PKR {money(setup.entryZone.low)} – {money(setup.entryZone.high)}
-                        </span>
-                        {setup.metrics.volumeRatio50 !== null && setup.metrics.volumeRatio50 !== undefined && (
-                          <Tag>vol {pct(setup.metrics.volumeRatio50)}x 50d</Tag>
-                        )}
-                        {setup.metrics.dryUpRatio !== null && setup.metrics.dryUpRatio !== undefined && (
-                          <Tag>dry-up {pct(setup.metrics.dryUpRatio * 100, 0)}%</Tag>
-                        )}
-                        {setup.metrics.freeFloatPct !== null && setup.metrics.freeFloatPct !== undefined && (
-                          <Tag>float {pct(setup.metrics.freeFloatPct, 1)}%</Tag>
-                        )}
-                        {setup.floatTurnover.pct !== null && (
-                          <Tag>turnover {pct(setup.floatTurnover.pct)}%</Tag>
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        Hard invalidation
-                      </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-rose-300/90">{setup.invalidation}</p>
-                    </div>
-                  </div>
+                <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
+                  <Field
+                    label="Entry zone"
+                    value={
+                      setup.entryZone.low === setup.entryZone.high
+                        ? money(setup.entryZone.low)
+                        : `${money(setup.entryZone.low)} – ${money(setup.entryZone.high)}`
+                    }
+                  />
+                  <Field
+                    label="Invalidation"
+                    value={`PKR ${money(setup.invalidationPrice)}`}
+                    sub={`${pct(((setup.invalidationPrice - setup.close) / setup.close) * 100, 1)}% from close`}
+                    tone={DOWN}
+                  />
+                  <Field
+                    label="Time stop"
+                    value={`${setup.timeStop.sessionsRemaining}/${setup.timeStop.limit} sess`}
+                    sub={`exit by ${shortDate(setup.timeStop.deadline)}`}
+                  />
+                  <Field
+                    label="Flow · institutions"
+                    value={`PKR ${pkrM(setup.metrics.institutionalNetPkr)}`}
+                    sub={`${setup.metrics.flowSessions ?? 0} sessions stored`}
+                    tone={(setup.metrics.institutionalNetPkr ?? 0) >= 0 ? UP : MUTED}
+                  />
+                </div>
 
-                  <div className="space-y-2">
-                    <SeasonalityBadge seasonality={setup.seasonality} />
-                    <div className="rounded-lg border border-slate-700/70 bg-slate-950/40 px-2.5 py-2">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
-                        Time-stop · {setup.timeStop.limit} sessions
-                      </div>
-                      <div className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-300">
-                        exit by {shortDate(setup.timeStop.deadline)} if not working
-                      </div>
-                      <div className="mt-0.5 text-[10px] leading-snug text-slate-500">{setup.timeStop.note}</div>
-                    </div>
-                  </div>
+                <div className={`mt-2.5 space-y-1 border-t pt-2 ${HAIR}`}>
+                  <p className={`text-[11px] leading-relaxed ${BODY}`}>
+                    <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>Trigger</span>
+                    {setup.trigger}
+                  </p>
+                  {setup.ignition ? (
+                    <p className={`text-[11px] leading-relaxed ${MUTED}`}>
+                      <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>Ignition</span>
+                      {setup.ignition}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className={`mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] tabular-nums ${DIM}`}>
+                  <span>{setupMeta(setup)}</span>
+                  <span className="text-[#7C8695]">{seasonalityLine(setup.seasonality)}</span>
+                  <span>setup score {setup.score}</span>
                 </div>
               </article>
             ))}
@@ -533,57 +480,67 @@ export default function DailyDeskPage() {
         )}
       </section>
 
-      {/* Avoid / distribution alerts */}
-      <section className="overflow-hidden rounded-2xl border border-rose-500/30 bg-slate-900/40">
-        <SectionHeading
-          title="Avoid / Distribution Alerts"
-          count={`${alerts.length} / 5`}
-          tone="border-rose-500/30 bg-rose-500/10 text-rose-300"
-        />
+      {/* Avoid board */}
+      <section className={`${PANEL} overflow-hidden`}>
+        <BoardHeading title="Avoid Board · Distribution" note={`${alerts.length} shown · closed out on the tape`} />
         {alerts.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-slate-500 sm:px-5">
+          <p className={`px-4 py-7 text-center text-[11px] ${DIM}`}>
             No distribution, free-float turnover, dead-capital or stale-tape flag is stored for this session.
           </p>
         ) : (
-          <div className="divide-y divide-slate-800/70">
+          <div className="divide-y divide-[#161C24]">
             {alerts.map((alert) => (
-              <article key={`${alert.alert}-${alert.ticker}`} className="px-4 py-3.5 sm:px-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-slate-50">{alert.ticker}</span>
-                    <span className="font-mono text-[10px] text-slate-500">{alert.sector}</span>
-                    <span
-                      className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold ${
-                        ALERT_TONE[alert.alert] ?? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-                      }`}
-                    >
-                      {alert.alert}
-                    </span>
+              <article key={`${alert.alert}-${alert.ticker}`} className="px-3.5 py-3 sm:px-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <span className={`font-mono text-[13px] font-semibold tracking-wide ${INK}`}>{alert.ticker}</span>
+                    <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${DIM}`}>{alert.sector}</span>
+                    <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${MUTED}`}>{alert.alert}</span>
                   </div>
-                  <span className="font-mono text-sm font-bold tabular-nums text-rose-300">
+                  <span className={`font-mono text-[13px] font-semibold tabular-nums ${DOWN}`}>
                     {alert.floatTurnoverPct !== undefined && alert.floatTurnoverPct !== null
-                      ? `${pct(alert.floatTurnoverPct, 1)}% float`
-                      : pkrM(alert.instNetPkr)}
+                      ? `${pct(alert.floatTurnoverPct, 1)}%`
+                      : `PKR ${pkrM(alert.instNetPkr)}`}
+                    <span className={`ml-1 text-[9px] uppercase tracking-[0.14em] ${DIM}`}>float turn</span>
                   </span>
                 </div>
-                <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-[1fr_17rem]">
-                  <div>
-                    <p className="text-[11px] leading-relaxed text-slate-300">{alert.detail}</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {alert.sellStreak > 0 && <Tag>funds sold {alert.sellStreak} sessions</Tag>}
-                      {alert.ret20dPct !== null && <Tag>20D {signedPct(alert.ret20dPct)}</Tag>}
-                    </div>
-                  </div>
-                  <SeasonalityBadge seasonality={alert.seasonality} />
+
+                <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
+                  <Field
+                    label="Institutions"
+                    value={`PKR ${pkrM(alert.instNetPkr)}`}
+                    sub={`sold ${alert.sellStreak} sessions`}
+                    tone={DOWN}
+                  />
+                  <Field
+                    label="20d return"
+                    value={signedPct(alert.ret20dPct)}
+                    sub="into the alert"
+                    tone={(alert.ret20dPct ?? 0) >= 0 ? WARN : DOWN}
+                  />
+                  <Field
+                    label="Float turnover"
+                    value={
+                      alert.floatTurnoverPct !== undefined && alert.floatTurnoverPct !== null
+                        ? `${pct(alert.floatTurnoverPct, 1)}%`
+                        : "—"
+                    }
+                    sub={`flag at ${desk?.freeFloatDistributionPct ?? 15}%+`}
+                  />
+                  <Field label="Alert score" value={String(alert.score)} sub="framework weight" />
+                </div>
+
+                <p className={`mt-2.5 border-t pt-2 text-[11px] leading-relaxed ${HAIR} ${BODY}`}>{alert.detail}</p>
+                <div className={`mt-1.5 font-mono text-[10px] tabular-nums ${DIM}`}>
+                  {seasonalityLine(alert.seasonality)}
                 </div>
               </article>
             ))}
           </div>
         )}
-        <p className="border-t border-slate-800 px-4 py-2 text-[10px] leading-snug text-slate-500 sm:px-5">
-          Alerts fire on stored data only: three or more straight sessions of insurance/mutual-fund net selling, a
-          single session turning over 15%+ of the free float, retail chasing an extended tape, a rights entitlement
-          priced above TERP, a 30-session dead-capital clock, or a name that printed no volume.
+        <p className={`border-t px-3.5 py-2 text-[10px] leading-snug sm:px-4 ${HAIR} ${DIM}`}>
+          Flags fire on stored tape only: sustained institutional net selling, a single session above 15% of free
+          float, retail chasing an extension, rights priced above TERP, the 30-session clock, or no printed volume.
         </p>
       </section>
     </div>
