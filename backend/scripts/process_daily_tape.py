@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import gzip, json, logging, os, re, sqlite3, sys, urllib.request, zipfile, zlib
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -31,6 +31,8 @@ TAPE_URL = "https://dps.psx.com.pk/download/mkt_summary/{}.Z"
 INDICES_URL = "https://dps.psx.com.pk/indices"
 FILINGS_URL = "https://dps.psx.com.pk/company/{}"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"
+KARACHI = timezone(timedelta(hours=5))  # Asia/Karachi, no DST - the tape's own clock
+SESSION_ENV = "SYNC_SESSION_DATE"    # pin the trading day a run must certify
 SBP_RATE_PCT = 12.0  # policy rate the frontend compares carry against
 MIN_CLOSE_PKR, MIN_TURNOVER_PKR, MIN_MEDIAN_TURNOVER_PKR = 12.0, 20_000_000, 15_000_000
 # Institutional gates. These must stay byte-identical to the engine defaults the
@@ -417,7 +419,7 @@ ARTIFACT_FEEDS = (("daily_alpha_brief", "daily_alpha_brief.json", "Daily alpha b
                   ("flow_snapshot", "flow.json", "NCCPL flow snapshot", "reference"),
                   ("seasonality_matrix", "seasonality_matrix.json", "Seasonality matrix", "reference"),
                   ("backtest_lab", "backtest_metrics.json", "Backtest lab", "reference"))
-DATE_KEYS = ("sessionDate", "asOf", "date", "updatedAt", "generatedAt")
+DATE_KEYS = ("sessionDate", "asOf", "date", "filingDate", "updatedAt", "generatedAt")
 
 
 def _as_of(value) -> date | None:
@@ -443,29 +445,47 @@ def _newest_session(cur, table: str, column: str) -> date | None:
 
 
 def _artifact_as_of(path: Path) -> date | None:
-    """The date a published JSON artifact was produced for, else its file mtime."""
+    """The date a published JSON artifact says it covers, or None when undated.
+
+    A file's mtime is deliberately not used: copying or re-saving an old snapshot
+    today would otherwise re-stamp yesterday's numbers as today's session.
+    """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        data = None
-    if isinstance(data, dict):
-        for key in DATE_KEYS:
-            day = _as_of(data.get(key))
-            if day:
-                return day
-    try:
-        return datetime.fromtimestamp(path.stat().st_mtime).date()
-    except OSError:
         return None
+    records = data if isinstance(data, list) else [data] if isinstance(data, dict) else []
+    days = [_as_of(record.get(key)) for record in records if isinstance(record, dict)
+            for key in DATE_KEYS]
+    stamps = [day for day in days if day]
+    return max(stamps) if stamps else None
 
 
-def feed_health(data_dir: Path, cur, session_date: date, kse: dict) -> dict:
+def expected_session(now: datetime | None = None) -> date:
+    """The trading day this run must certify.
+
+    Karachi today, or SYNC_SESSION_DATE when a replay/refresh pins one. A weekend
+    certifies the last weekday close instead of demanding a tape that never prints.
+    """
+    pinned = _as_of(os.getenv(SESSION_ENV))
+    if pinned:
+        return pinned
+    stamp = (now or datetime.now(timezone.utc)).astimezone(KARACHI).date()
+    while stamp.weekday() > 4:
+        stamp -= timedelta(days=1)
+    return stamp
+
+
+def feed_health(data_dir: Path, cur, session_date: date, kse: dict,
+                expected: date | None = None) -> dict:
     """Every feed the desk reads, with its true as-of date and a stale flag.
 
-    Nothing is back-dated: a feed that stopped printing keeps the date it really
-    carries and is published as `stale`, so the dashboard can say "flows
-    2026-12-02" instead of implying it is today's tape.
+    Freshness is measured against the session the run must certify (`expected`),
+    not against the newest tape that happens to be on disk: a missing Tuesday
+    print leaves every feed marked stale at its real date instead of quietly
+    presenting Monday as today. Nothing is back-dated.
     """
+    expected = expected or session_date
     stored = (("tape", "PSX EOD tape", "live", session_date),
               ("indices", "KSE-100 index board", "live",
                session_date if kse.get("close") is not None else None),
@@ -481,15 +501,17 @@ def feed_health(data_dir: Path, cur, session_date: date, kse: dict) -> dict:
                _newest_session(cur, "active_right_issues", "updated_at")))
     feeds = [{"id": feed_id, "label": label, "kind": kind,
               "asOf": day.isoformat() if day else None,
-              "stale": day is None or day < session_date}
+              "stale": day is None or day < expected}
              for feed_id, label, kind, day in stored]
     for feed_id, name, label, kind in ARTIFACT_FEEDS:
         day = _artifact_as_of(data_dir / name)
         feeds.append({"id": feed_id, "label": label, "kind": kind,
                       "asOf": day.isoformat() if day else None,
-                      "stale": day is None or day < session_date})
+                      "stale": day is None or day < expected})
     return {"sessionDate": session_date.isoformat(),
-            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "expectedSessionDate": expected.isoformat(),
+            "sessionFresh": session_date >= expected,
+            "generatedAt": datetime.now(KARACHI).isoformat(timespec="seconds"),
             "staleFeeds": [feed["id"] for feed in feeds if feed["stale"]],
             "feeds": feeds}
 
@@ -552,12 +574,19 @@ def main() -> dict:
     audited = log_signals(conn, cur, session, ledger_buys, ledger_alerts, HISTORY_PATH,
                           exclude=excluded, history_db=HISTORY_DB)
     kse = index_snapshot()
-    fresh = feed_health(OUTPUT_PATH.parent, cur, session_date, kse)
+    expected = expected_session()
+    fresh = feed_health(OUTPUT_PATH.parent, cur, session_date, kse, expected)
+    if not fresh["sessionFresh"]:
+        LOG.error("SESSION STALE: tape closes %s but run certifies %s - publishing the tape's "
+                  "own date, never %s", session_date.isoformat(), expected.isoformat(),
+                  expected.isoformat())
     for feed in fresh["feeds"]:
         if feed["stale"]:
             LOG.warning("stale feed: %s (%s) as of %s - published with that date, not %s",
-                        feed["label"], feed["kind"], feed["asOf"] or "never", session_date.isoformat())
-    payload = {"sessionDate": session_date.isoformat(), "kse100": kse, "sbpRate": SBP_RATE_PCT,
+                        feed["label"], feed["kind"], feed["asOf"] or "never", expected.isoformat())
+    payload = {"sessionDate": session_date.isoformat(),
+               "expectedSessionDate": expected.isoformat(),
+               "sessionFresh": fresh["sessionFresh"], "kse100": kse, "sbpRate": SBP_RATE_PCT,
                "liquiditySweeps": sweeps, "rsLeaders": leaders, "carryTraps": traps,
                "suppressedCarryTraps": suppressed,
                "institutionalSetups": setups, "distributionAlerts": alerts, "institutionalDesk": desk,

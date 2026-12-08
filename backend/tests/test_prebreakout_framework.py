@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -242,6 +242,69 @@ def test_feed_health_flags_an_artifact_older_than_the_session(tmp_path):
     assert "daily_alpha_brief" in health["staleFeeds"]
     assert "signals_scan" not in health["staleFeeds"]
     assert health["sessionDate"] == "2026-12-07"
+
+
+def test_feed_health_measures_freshness_against_the_session_it_must_certify(tmp_path):
+    """A missing Tuesday print never re-labels Monday's tape as today's session."""
+    from process_daily_tape import feed_health
+
+    (tmp_path / "signals.json").write_text(json.dumps({"sessionDate": "2026-12-08"}),
+                                            encoding="utf-8")
+    conn = sqlite3.connect(":memory:")
+    for table in ("nccpl_flows", "psx_disclosures", "psx_futures_eod", "company_fundamentals",
+                  "active_right_issues"):
+        conn.execute(f"CREATE TABLE {table} (trade_date TEXT, updated_at TEXT)")
+    conn.execute("INSERT INTO nccpl_flows VALUES ('2026-12-07', NULL)")
+    conn.execute("INSERT INTO psx_futures_eod VALUES ('07DEC2026', NULL)")
+
+    health = feed_health(tmp_path, conn.cursor(), date(2026, 12, 7), {"close": 170000.0},
+                         date(2026, 12, 8))
+    feeds = {feed["id"]: feed for feed in health["feeds"]}
+
+    assert health["sessionDate"] == "2026-12-07"
+    assert health["expectedSessionDate"] == "2026-12-08"
+    assert health["sessionFresh"] is False
+    assert feeds["tape"]["asOf"] == "2026-12-07"
+    assert feeds["tape"]["stale"] is True
+    assert feeds["indices"]["stale"] is True
+    assert feeds["nccplFlows"]["asOf"] == "2026-12-07"
+    assert feeds["nccplFlows"]["stale"] is True
+    assert feeds["futures"]["asOf"] == "2026-12-07"
+    assert feeds["futures"]["stale"] is True
+    assert feeds["signals_scan"]["stale"] is False  # an artifact already on today
+
+
+def test_expected_session_is_karachi_today_and_can_be_pinned(monkeypatch):
+    """The certified day is the Karachi weekday, or SYNC_SESSION_DATE when pinned."""
+    from process_daily_tape import expected_session
+
+    monkeypatch.delenv("SYNC_SESSION_DATE", raising=False)
+    tuesday = datetime(2026, 12, 8, 17, 1, tzinfo=timezone.utc)   # 22:01 PKT
+    assert expected_session(tuesday) == date(2026, 12, 8)
+    saturday = datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc)
+    assert expected_session(saturday) == date(2026, 12, 11)      # last weekday close
+
+    monkeypatch.setenv("SYNC_SESSION_DATE", "2026-12-04")
+    assert expected_session(tuesday) == date(2026, 12, 4)
+
+
+def test_undated_artifact_is_never_stamped_with_the_file_mtime(tmp_path):
+    """Re-saving an old snapshot today must not make it today's data."""
+    from process_daily_tape import feed_health
+
+    (tmp_path / "backtest_metrics.json").write_text(json.dumps({"winRate": 0.5}), encoding="utf-8")
+    conn = sqlite3.connect(":memory:")
+    for table in ("nccpl_flows", "psx_disclosures", "psx_futures_eod", "company_fundamentals",
+                  "active_right_issues"):
+        conn.execute(f"CREATE TABLE {table} (trade_date TEXT, updated_at TEXT)")
+
+    health = feed_health(tmp_path, conn.cursor(), date(2026, 12, 8), {"close": 170000.0},
+                         date(2026, 12, 8))
+    feeds = {feed["id"]: feed for feed in health["feeds"]}
+
+    assert feeds["backtest_lab"]["asOf"] is None
+    assert feeds["backtest_lab"]["stale"] is True
+    assert "backtest_lab" in health["staleFeeds"]
 
 
 def _ohlc_ledger_conn():

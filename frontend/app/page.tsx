@@ -94,8 +94,28 @@ type AlphaBrief = {
   marketRegime: { regime: string; posture: string };
 };
 
+type FeedHealthItem = {
+  id: string;
+  label: string;
+  kind: "live" | "reference" | string;
+  asOf: string | null;
+  stale: boolean;
+};
+
+type FeedHealth = {
+  sessionDate: string;
+  expectedSessionDate?: string;
+  sessionFresh?: boolean;
+  generatedAt: string;
+  staleFeeds: string[];
+  feeds: FeedHealthItem[];
+};
+
 type Latest = {
   sessionDate: string;
+  expectedSessionDate?: string;
+  sessionFresh?: boolean;
+  feedHealth?: FeedHealth;
   kse100?: { close: number | null; changePct: number | null };
   sbpRate?: number;
   institutionalSetups?: InstitutionalSetup[];
@@ -274,6 +294,13 @@ export default function DailyDeskPage() {
   const breadthOk = breadth !== null && breadth >= (desk?.macroBreadthFloorPct ?? 40);
   const regimeAsOf = alpha?.sessionDate ?? null;
   const regimeStale = Boolean(regimeAsOf && latest && regimeAsOf !== latest.sessionDate);
+  // Strict session-day freshness: every feed is judged against the trading day this
+  // run must certify, and a stale one keeps the date it really carries.
+  const expected = latest?.feedHealth?.expectedSessionDate ?? latest?.expectedSessionDate ?? latest?.sessionDate ?? null;
+  const sessionFresh = latest
+    ? latest.feedHealth?.sessionFresh ?? latest.sessionFresh ?? (expected !== null && latest.sessionDate === expected)
+    : true;
+  const staleFeeds = (latest?.feedHealth?.feeds ?? []).filter((feed) => feed.stale);
 
   return (
     <div className="space-y-5">
@@ -290,6 +317,50 @@ export default function DailyDeskPage() {
         </div>
       )}
 
+      {/* Session-day freshness strip */}
+      {latest ? (
+        <section className="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-4 py-2.5 sm:px-5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span
+              className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide ${
+                sessionFresh
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  : "border-amber-500/50 bg-amber-500/10 text-amber-300"
+              }`}
+            >
+              {sessionFresh ? `SESSION ${latest.sessionDate}` : `SESSION STALE · TAPE ${latest.sessionDate}`}
+            </span>
+            <span className="font-mono text-[10px] text-slate-500">
+              {sessionFresh
+                ? "certified close for today"
+                : `expected ${expected} · feeds are marked with the date they really carry`}
+            </span>
+            {staleFeeds.length > 0 ? (
+              <details className="min-w-0">
+                <summary className="cursor-pointer font-mono text-[10px] font-semibold text-amber-300/90 marker:text-amber-400/70">
+                  {staleFeeds.length} feed{staleFeeds.length === 1 ? "" : "s"} not updated for {expected}
+                </summary>
+                <ul className="mt-1.5 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+                  {staleFeeds.map((feed) => (
+                    <li
+                      key={feed.id}
+                      className="flex items-baseline justify-between gap-2 rounded border border-amber-500/20 bg-amber-500/5 px-2 py-1"
+                    >
+                      <span className="truncate text-[10px] text-slate-300">{feed.label}</span>
+                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-amber-300/90">
+                        as of {feed.asOf ?? "never"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : (
+              <span className="font-mono text-[10px] text-emerald-400/80">every feed on session</span>
+            )}
+          </div>
+        </section>
+      ) : null}
+
       {/* Layer 1 + macro posture */}
       <section className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40">
         <SectionHeading title="Market &amp; Rate Posture" />
@@ -301,7 +372,12 @@ export default function DailyDeskPage() {
               hint="Ceiling 13.00% · Floor 11.00%"
               tone="text-slate-50"
             />
-            <Metric label="Session" value={latest?.sessionDate ?? "—"} hint="Last processed close" />
+            <Metric
+              label="Session"
+              value={latest?.sessionDate ?? "—"}
+              hint={sessionFresh ? "Certified close" : `Not ${expected} · stale tape`}
+              tone={sessionFresh ? "text-slate-50" : "text-amber-300"}
+            />
             <Metric
               label="KSE-100"
               value={kse?.close === null || kse?.close === undefined
