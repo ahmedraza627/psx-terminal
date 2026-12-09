@@ -2,7 +2,7 @@
 # process_daily_tape.py - PSX .Z tape -> frontend/public/data/latest.json
 from __future__ import annotations
 
-import gzip, json, logging, os, re, sqlite3, sys, urllib.request, zipfile, zlib
+import gzip, json, logging, os, re, sqlite3, sys, time, urllib.parse, urllib.request, zipfile, zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -185,6 +185,10 @@ CATALYST_PANELS = ("Material Information", "Board Meetings", "Others")
 DIRECTOR_TERMS = ("5.6.4", "director", "acquisition", "purchase", "sale of shares",
                   "disclosure of interest", "insider", "form 31", "form 32",
                   "substantial shareholding")
+ANNOUNCEMENTS_URL = "https://dps.psx.com.pk/announcements"
+# Board row: date | time | symbol | name | title, server-rendered by the POST.
+ANNOUNCEMENT_ROW = re.compile(r"<tr><td>([A-Z][a-z]{2} \d{1,2}, \d{4})</td><td>[^<]*</td>"
+                              r"<td>.*?<strong>([^<]+)</strong></a></td><td>.*?</td><td>(.*?)</td>", re.S)
 
 def _panel_table(html: str, name: str) -> str:
     """One tabs__panel body up to its closing table (PSX ships the panels server-side)."""
@@ -214,6 +218,68 @@ def _filing_rows(ticker: str, html: str) -> list[tuple]:
                     else f"PUCARS · {catalyst}" if catalyst else "Clause 5.6.4")
             rows.append((day, ticker, headline[:300], kind))
     return rows
+
+
+def _req_id(page: str) -> str:
+    """The session request key the DPS board wants in X-Req-Id before it answers a POST."""
+    found = re.search(r'"_k":"([^"]+)"', page)
+    return found.group(1) if found else ""
+
+
+def announcement_board(session_date: date) -> list[tuple]:
+    """Every company filing PSX published on one session, from the announcements board.
+
+    A company page only keeps that company's newest items, so the session tape-day
+    filings are read from the board itself: one dated POST per session. Rows are
+    classified with calc_catalyst() exactly like the company panels, and only
+    alpha triggers plus Clause 5.6.4 director filings are kept.
+    """
+    home = fetch(ANNOUNCEMENTS_URL)
+    body = urllib.parse.urlencode({"type": "C", "symbol": "", "query": "", "count": "600",
+                                   "offset": "0", "date_from": session_date.isoformat(),
+                                   "date_to": session_date.isoformat(), "page": "annc"}).encode()
+    request = urllib.request.Request(ANNOUNCEMENTS_URL, data=body, headers={
+        "User-Agent": UA, "X-Requested-With": "XMLHttpRequest", "X-Req-Id": _req_id(home),
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        "Referer": ANNOUNCEMENTS_URL})
+    html = urllib.request.urlopen(request, timeout=60).read().decode("utf-8", "replace")
+    rows = []
+    for date_text, ticker, title in ANNOUNCEMENT_ROW.findall(html):
+        ticker = ticker.strip().upper()
+        headline = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", title)).strip()
+        if not ticker or not headline:
+            continue
+        catalyst = calc_catalyst(headline)["catalyst"]
+        director = any(term in headline.lower() for term in DIRECTOR_TERMS)
+        if not catalyst and not director:
+            continue
+        try:
+            day = datetime.strptime(date_text.strip(), "%b %d, %Y").strftime("%d%b%Y")
+        except ValueError:
+            continue
+        kind = (f"BOARD MEETING · {catalyst}" if catalyst and "board meeting" in headline.lower()
+                else f"PUCARS · {catalyst}" if catalyst else "Clause 5.6.4")
+        rows.append((day, ticker, headline[:300], kind))
+    return rows
+
+
+def ingest_announcement_board(conn: sqlite3.Connection, session_date: date) -> int:
+    """Upsert the session's PUCARS filings; a blocked board never fails the tape."""
+    rows: list[tuple] = []
+    for attempt in (1, 2):  # the board throttles a busy session; one retry is enough
+        try:
+            rows = announcement_board(session_date)
+            break
+        except Exception as exc:  # noqa: BLE001 - the desk still runs on the tape alone
+            LOG.warning("announcement board unavailable for %s (%s, attempt %d)",
+                        session_date, exc, attempt)
+            time.sleep(3)
+    cur = conn.cursor()
+    for row in rows:
+        cur.execute("INSERT OR REPLACE INTO psx_disclosures VALUES (?,?,?,?)", row)
+    conn.commit()
+    LOG.info("PUCARS announcement board %s: %d filings stored", session_date, len(rows))
+    return len(rows)
 
 
 def scrape_disclosures(conn: sqlite3.Connection, tickers: list[str], workers: int = 8) -> int:
@@ -533,6 +599,8 @@ def main() -> dict:
     session = dates[-1]; session_date = datetime.strptime(session, "%d%b%Y").date()
     rows = liquid(cur, dates[-15:], session)
     sweeps, leaders, traps, metrics = analyse(cur, session, session_date, rows)
+    # Today's filings first: the board answers fastest before the per-company sweep.
+    ingest_announcement_board(conn, session_date)
     scrape_disclosures(conn, sorted({row["ticker"] for row in rows}))
     for item in sweeps:
         item["directorFootprint"] = calc_director_footprint(cur, item["ticker"], item["close"], item["poc"])["directorFootprint"]

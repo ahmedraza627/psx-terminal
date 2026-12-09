@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from quant_modules import _iso_day  # noqa: E402
 
 DB_PATH = BASE_DIR / "data" / "portfolio.db"
+FLOW_JSON = BASE_DIR / "frontend" / "public" / "data" / "flow.json"
 FX_FALLBACK = 278.5
 LOG = logging.getLogger("sync_nccpl_flows")
 
@@ -138,6 +139,56 @@ def sync(db_path: Path = DB_PATH, days: int = 12, offline_file: Path | None = No
             "storedSessions": stored[1], "source": "scstrade", "fx": rate}
 
 
+PARTICIPANT_GROUPS = {
+    "MUTUAL FUNDS": "mutualFundsM",
+    "BANKS": "banksDfiM",
+    "INDIVIDUALS": "individualsM",
+    "INSURANCE": "insuranceM",
+    "COMPANIES": "companiesM",
+    "BROKER PROPRIETARY": "brokerProprietaryM",
+    "NBFC": "nbfcM",
+    "OVERSEAS PAKISTANIS": "overseasPakistanisM",
+    "FOREIGN CORPORATES": "foreignCorporatesM",
+}
+SMART_MONEY = ("MUTUAL FUNDS", "BANKS", "INSURANCE", "COMPANIES", "BROKER PROPRIETARY",
+               "NBFC", "OVERSEAS PAKISTANIS", "FOREIGN CORPORATES", "FIPI")
+
+
+def publish_snapshot(conn: sqlite3.Connection, out_path: Path) -> dict | None:
+    """Write flow.json from the newest stored session, in PKR millions.
+
+    The snapshot sums the sector rows NCCPL publishes for the session, so the
+    published file moves with the store instead of being typed in once.
+    """
+    day = conn.execute("SELECT MAX(trade_date) FROM nccpl_flows").fetchone()[0]
+    if not day:
+        return None
+    totals: dict[str, float] = {}
+    for participant, net in conn.execute("SELECT participant_type, SUM(net_pkr) "
+                                         "FROM nccpl_flows WHERE trade_date=? "
+                                         "AND participant_type NOT IN ('FOREIGN TOTAL','LOCAL TOTAL') "
+                                         "GROUP BY participant_type", (day,)):
+        totals[str(participant)] = float(net or 0.0)
+    smart = sum(totals.get(name, 0.0) for name in SMART_MONEY)
+    individuals = totals.get("INDIVIDUALS", 0.0)
+    if smart > 0 and individuals < 0:
+        sentiment = "STRONG INSTITUTIONAL ABSORPTION (FUNDS BUYING RETAIL PANIC)"
+    elif smart > 0:
+        sentiment = "NET INSTITUTIONAL ACCUMULATION (VERIFIED NCCPL)"
+    else:
+        sentiment = "BROAD INSTITUTIONAL DISTRIBUTION (RISK-OFF)"
+    payload = {"date": day, "source": "nccpl_fipi_lipi", "sentiment": sentiment,
+               "smartMoneyDeltaM": round(smart / 1e6, 1),
+               "isSmartMoneyBuying": smart > 0,
+               "individualsM": round(individuals / 1e6, 1),
+               "sectors": len(totals)}
+    payload.update({label: round(totals.get(name, 0.0) / 1e6, 1)
+                    for name, label in PARTICIPANT_GROUPS.items()})
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return payload
+
+
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)-8s %(message)s")
     parser = argparse.ArgumentParser(description="Ingest NCCPL FIPI/LIPI sector flows")
@@ -152,6 +203,14 @@ def main() -> int:
     LOG.info("nccpl_flows: %d rows written across %d session(s) from %s (store now %s rows / %s sessions)",
              stats["rows"], stats["sessions"], stats["source"],
              stats.get("storedRows", stats["rows"]), stats.get("storedSessions", stats["sessions"]))
+    conn = sqlite3.connect(args.db)
+    try:
+        snapshot = publish_snapshot(conn, FLOW_JSON)
+    finally:
+        conn.close()
+    if snapshot:
+        LOG.info("flow.json: %s smart money %+.1fM PKR, individuals %+.1fM PKR",
+                 snapshot["date"], snapshot["smartMoneyDeltaM"], snapshot["individualsM"])
     return 0
 
 
