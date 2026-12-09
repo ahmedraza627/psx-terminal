@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/", label: "Daily Recommendations", hint: "What to trade today" },
-  { href: "/seasonality", label: "Seasonal Playbook", hint: "Cyclical windows & timing" },
-  { href: "/history", label: "Historical Performance", hint: "Audited signal ledger" },
+  { href: "/seasonality", label: "Best Months", hint: "When each sector tends to rise" },
+  { href: "/history", label: "Past Results", hint: "How past calls turned out" },
 ] as const;
 
 export default function DeskNav({ onNavigate }: { onNavigate?: () => void }) {

@@ -163,17 +163,13 @@ const STATUSES = [STATUS_ACTIVE, STATUS_EXTENDED, STATUS_WATCH, STATUS_OFF] as c
 const PAGE_SIZE = 25;
 const MAX_RANGE_PCT = 45;
 
-type Action =
-  | "ACCUMULATE ON DIPS"
-  | "WAIT FOR TRIGGER"
-  | "EXTENDED / WAIT PULLBACK"
-  | "EXTENDED / SKIP";
+type Action = "Buy on weak days" | "Wait for a signal" | "Too high, wait" | "Skip";
 
 const ACTION_TONE: Record<Action, string> = {
-  "ACCUMULATE ON DIPS": "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  "WAIT FOR TRIGGER": "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  "EXTENDED / WAIT PULLBACK": "border-rose-500/40 bg-rose-500/10 text-rose-300",
-  "EXTENDED / SKIP": "border-slate-700 bg-slate-800/60 text-slate-400",
+  "Buy on weak days": "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  "Wait for a signal": "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  "Too high, wait": "border-rose-500/40 bg-rose-500/10 text-rose-300",
+  Skip: "border-slate-700 bg-slate-800/60 text-slate-400",
 };
 
 const MONTHS = [
@@ -199,10 +195,10 @@ const statusTone = (status: string) => {
 };
 
 const shortStatus = (status: string) => {
-  if (status === STATUS_ACTIVE) return "ACCUMULATE";
-  if (status === STATUS_EXTENDED) return "EXTENDED";
-  if (status === STATUS_WATCH) return "WATCH";
-  return "OFF-SEASON";
+  if (status === STATUS_ACTIVE) return "BUY WINDOW";
+  if (status === STATUS_EXTENDED) return "TOO HIGH";
+  if (status === STATUS_WATCH) return "COMING SOON";
+  return "SEASON CLOSED";
 };
 
 const signed = (value: number, digits = 2) =>
@@ -224,11 +220,11 @@ const turnoverOf = (t: TickerRecord) => t.avgTurnoverPkr ?? t.liquidity?.avgTurn
 
 /** The one decision the desk needs. */
 function playAction(t: TickerRecord): Action {
-  if (t.status === STATUS_EXTENDED || t.extended) return "EXTENDED / WAIT PULLBACK";
-  if (t.status === STATUS_ACTIVE && isLiquid(t)) return "ACCUMULATE ON DIPS";
-  if (t.status === STATUS_ACTIVE || t.status === STATUS_WATCH) return "WAIT FOR TRIGGER";
-  if (t.position.rangePositionPct <= MAX_RANGE_PCT && isLiquid(t)) return "WAIT FOR TRIGGER";
-  return "EXTENDED / SKIP";
+  if (t.status === STATUS_EXTENDED || t.extended) return "Too high, wait";
+  if (t.status === STATUS_ACTIVE && isLiquid(t)) return "Buy on weak days";
+  if (t.status === STATUS_ACTIVE || t.status === STATUS_WATCH) return "Wait for a signal";
+  if (t.position.rangePositionPct <= MAX_RANGE_PCT && isLiquid(t)) return "Wait for a signal";
+  return "Skip";
 }
 
 /** Months from the current calendar month to a window month, wrapping the year. */
@@ -349,7 +345,7 @@ export default function SeasonalityPage() {
   if (error) {
     return (
       <div className="rounded-2xl border border-amber-500/40 bg-slate-950 p-6 text-sm text-amber-300">
-        No seasonality matrix found. Run{" "}
+        No seasonal data file found. Run{" "}
         <code className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-amber-200">
           python backend/src/quant/seasonality.py
         </code>{" "}
@@ -361,7 +357,7 @@ export default function SeasonalityPage() {
   if (!data) {
     return (
       <div className="rounded-2xl border border-slate-800 bg-slate-950 p-8 text-center font-mono text-xs text-slate-500">
-        Loading sector seasonality matrix…
+        Loading seasonal data…
       </div>
     );
   }
@@ -388,8 +384,8 @@ export default function SeasonalityPage() {
             </span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-            {actionNow.length} liquid names buyable now · {activeSectors.length} sectors in window ·{" "}
-            {upcoming.length} opening in the next 3 months · {extendedNow.length} extended (blocked).
+            {actionNow.length} liquid shares to buy now · {activeSectors.length} sectors in their good months ·{" "}
+            {upcoming.length} opening in the next 3 months · {extendedNow.length} too high to buy.
             SBP Policy Rate: 12.00% · ceiling 13.00% · floor 11.00%.
           </p>
         </div>
@@ -409,17 +405,17 @@ export default function SeasonalityPage() {
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-[13px] font-bold tracking-tight text-slate-100">Action Now</h2>
+              <h2 className="text-[13px] font-bold tracking-tight text-slate-100">Buy Now</h2>
               <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
-                ACCUMULATE ON DIPS
+                BUY ON WEAK DAYS
               </span>
               <span className="font-mono text-[10px] tabular-nums text-slate-500">
                 {actionNow.length}
               </span>
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-              Window open now, price inside the lower {MAX_RANGE_PCT}% of its 3-year range, and the 12.00%
-              SBP rate still leaves real add risk on high-turnover names. Accumulate on red sessions.
+              The good months are open, the price is in the lower {MAX_RANGE_PCT}% of its 3-year range, and traded
+              value is high enough to enter and exit. Buy on down days.
             </p>
           </div>
           {activeSectors.length > 0 && (
@@ -439,7 +435,7 @@ export default function SeasonalityPage() {
 
         {actionNow.length === 0 ? (
           <p className="px-4 py-8 text-center text-xs text-slate-500">
-            No liquid name is inside an open accumulation window right now — wait for the tape to pull back.
+            No liquid share is in its good months right now — wait for prices to pull back.
           </p>
         ) : (
           <div>
@@ -450,10 +446,10 @@ export default function SeasonalityPage() {
                   <tr>
                     <th className="px-3 py-2">Ticker</th>
                     <th className="px-3 py-2">Sector</th>
-                    <th className="px-3 py-2 text-right">Range</th>
-                    <th className="px-3 py-2 text-right">Win 60D</th>
-                    <th className="px-3 py-2 text-right">Win 90D</th>
-                    <th className="px-3 py-2 text-right">Avg 90D</th>
+                    <th className="px-3 py-2 text-right">Range pos.</th>
+                    <th className="px-3 py-2 text-right">Win 60d</th>
+                    <th className="px-3 py-2 text-right">Win 90d</th>
+                    <th className="px-3 py-2 text-right">Avg 90d</th>
                     <th className="px-3 py-2 font-sans normal-case">Why now</th>
                   </tr>
                 </thead>
@@ -511,18 +507,18 @@ export default function SeasonalityPage() {
                         </span>
                       </div>
                       <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-300">
-                        range {t.position.rangePositionPct.toFixed(0)}%
+                        range pos. {t.position.rangePositionPct.toFixed(0)}%
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums text-slate-400">
                       <span>
-                        win60 <span className="text-slate-200">{w60.winRatePct.toFixed(0)}%</span>
+                        60-day win <span className="text-slate-200">{w60.winRatePct.toFixed(0)}%</span>
                       </span>
                       <span>
-                        win90 <span className="text-slate-200">{w90.winRatePct.toFixed(0)}%</span>
+                        90-day win <span className="text-slate-200">{w90.winRatePct.toFixed(0)}%</span>
                       </span>
                       <span>
-                        avg90{" "}
+                        90-day avg{" "}
                         <span className={w90.avgPct >= 0 ? "text-emerald-300" : "text-rose-300"}>
                           {signed(w90.avgPct, 1)}
                         </span>
@@ -546,18 +542,18 @@ export default function SeasonalityPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-[13px] font-bold tracking-tight text-slate-100">
-                  Guarded — Extended, Wait Pullback
+                  Too High — Wait for a Pullback
                 </h2>
                 <span className="rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-300">
-                  EXTENDED / WAIT PULLBACK
+                  WAIT FOR A DROP
                 </span>
                 <span className="font-mono text-[10px] tabular-nums text-slate-500">
                   {extendedNow.length}
                 </span>
               </div>
               <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-                Window open and price in range, but the tape already ran hard or price is diverging into the top of its swing —
-                accumulation is withdrawn until it pulls back. With the SBP policy rate at 12.00%, paying up into a stretched name is the main risk to avoid.
+                The good months are open, but the price already ran up and is slowing near its high. Do not buy yet —
+                wait for a pullback. At a 12.00% SBP policy rate, paying a high price is the main risk.
               </p>
             </div>
           </header>
@@ -572,10 +568,10 @@ export default function SeasonalityPage() {
                     {t.bearishDivergence && (
                       <span
                         className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300"
-                        title={t.divergenceNote ?? "Swing-high divergence"}
+                        title={t.divergenceNote ?? "Price and volume disagree near the high"}
                       >
-                        BEARISH DIVERGENCE ·{" "}
-                        {t.divergenceType === "PRICE_VOLUME" ? "VOLUME" : "RSI"}
+                        PRICE AND VOLUME DISAGREE ·{" "}
+                        {t.divergenceType === "PRICE_VOLUME" ? "VOLUME" : "MOMENTUM"}
                       </span>
                     )}
                   </div>
@@ -597,7 +593,7 @@ export default function SeasonalityPage() {
                 </div>
                 <p className="mt-1 text-[10px] leading-snug text-slate-500">
                   {t.divergenceNote ??
-                    `Up ${(t.ret20dPct ?? 0).toFixed(1)}% in 20 sessions and pinned at the top of its recent swing — no chase.`}
+                    `Up ${(t.ret20dPct ?? 0).toFixed(1)}% in 20 sessions and close to the top of its recent range — do not chase it.`}
                 </p>
               </li>
             ))}
@@ -605,7 +601,7 @@ export default function SeasonalityPage() {
 
           {extendedNow.length > 8 && (
             <p className="border-t border-slate-800/80 px-4 py-2 font-mono text-[10px] text-slate-500">
-              +{extendedNow.length - 8} more — filter the explorer by EXTENDED.
+              +{extendedNow.length - 8} more — filter the list by TOO HIGH.
             </p>
           )}
         </section>
@@ -617,22 +613,22 @@ export default function SeasonalityPage() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-[13px] font-bold tracking-tight text-slate-100">
-                Exit — Lock Profits On Seasonal Peaks
+                Exit — Sell Into the Peak Months
               </h2>
               <span className="font-mono text-[10px] tabular-nums text-amber-300">
                 Sell into the peak months below
               </span>
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-              Set alerts on the liquid names now; do not pre-buy before the window opens. In a 12.00% SBP rate
-              environment, buying ahead means holding dead inventory for the next 1–3 months.
+              Set alerts on the liquid shares now. Do not buy before the good months open. At a 12.00% SBP rate,
+              buying early means the money sits idle for 1–3 months.
             </p>
           </div>
         </header>
 
         {upcoming.length === 0 ? (
           <p className="px-4 py-8 text-center text-xs text-slate-500">
-            Every sector is either in its window now or more than 3 months from opening.
+            Every sector is either in its good months now or more than 3 months away.
           </p>
         ) : (
           <ul className="divide-y divide-slate-800/70">
@@ -660,7 +656,7 @@ export default function SeasonalityPage() {
                   </div>
 
                   <div className="mt-1 font-mono text-[9px] text-slate-500">
-                    window {sector.accumulationMonths.join("·") || "—"} · peak{" "}
+                    buy months {sector.accumulationMonths.join("·") || "—"} · peak{" "}
                     {sector.peakMonths.join("·") || "—"}
                   </div>
 
@@ -670,7 +666,7 @@ export default function SeasonalityPage() {
 
                   <div className="mt-2 flex flex-wrap items-center gap-1">
                     <span className="font-mono text-[9px] uppercase tracking-wide text-slate-600">
-                      watch
+                      watch list
                     </span>
                     {monitors.length === 0 ? (
                       <span className="font-mono text-[10px] text-slate-600">no liquid names</span>
@@ -679,7 +675,7 @@ export default function SeasonalityPage() {
                         <span
                           key={t.ticker}
                           className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-[9px] text-slate-300"
-                          title={`range ${t.position.rangePositionPct.toFixed(0)}% · win60 ${t.accumulationWindowStats.forward60.winRatePct.toFixed(0)}% · ${rupees(turnoverOf(t))}/day`}
+                          title={`range pos. ${t.position.rangePositionPct.toFixed(0)}% · 60-day win ${t.accumulationWindowStats.forward60.winRatePct.toFixed(0)}% · ${rupees(turnoverOf(t))}/day`}
                         >
                           {t.ticker} {t.position.rangePositionPct.toFixed(0)}%
                         </span>
@@ -749,10 +745,10 @@ export default function SeasonalityPage() {
                 <th className="sticky left-0 z-10 bg-slate-950 px-3 py-2">Ticker</th>
                 <th className="px-3 py-2">Sector</th>
                 <th className="px-3 py-2">Action</th>
-                <th className="px-3 py-2 text-right">Range</th>
-                <th className="px-3 py-2 text-right">Win 60D</th>
-                <th className="px-3 py-2 text-right">Med 60D</th>
-                <th className="px-3 py-2 text-right">Avg 90D</th>
+                <th className="px-3 py-2 text-right">Range pos.</th>
+                <th className="px-3 py-2 text-right">Win 60d</th>
+                <th className="px-3 py-2 text-right">Mid 60d</th>
+                <th className="px-3 py-2 text-right">Avg 90d</th>
                 <th className="px-3 py-2 text-right">Turnover</th>
                 <th className="px-3 py-2 text-right">Close</th>
               </tr>
@@ -837,13 +833,13 @@ export default function SeasonalityPage() {
                 </div>
                 <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[10px] tabular-nums text-slate-400">
                   <span>
-                    range <span className="text-slate-200">{t.position.rangePositionPct.toFixed(0)}%</span>
+                    range pos. <span className="text-slate-200">{t.position.rangePositionPct.toFixed(0)}%</span>
                   </span>
                   <span>
-                    win60 <span className="text-slate-200">{w60.winRatePct.toFixed(0)}%</span>
+                    60-day win <span className="text-slate-200">{w60.winRatePct.toFixed(0)}%</span>
                   </span>
                   <span>
-                    avg90{" "}
+                    90-day avg{" "}
                     <span className={w90.avgPct >= 0 ? "text-emerald-300" : "text-rose-300"}>
                       {signed(w90.avgPct, 1)}
                     </span>

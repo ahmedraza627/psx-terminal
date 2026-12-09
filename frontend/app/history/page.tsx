@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { plain } from "@/lib/plainLabels";
+
 type LedgerEntry = {
   date: string;
   session?: string | null;
@@ -189,13 +191,13 @@ export default function HistoryPage() {
       <div className={`flex flex-col gap-3 border-b pb-3 sm:flex-row sm:items-end sm:justify-between ${HAIR}`}>
         <div className="min-w-0">
           <div className={`font-mono text-[9px] uppercase tracking-[0.22em] ${DIM}`}>
-            Audit ledger · v5 settlement rules
+            Every call, checked
           </div>
           <h1 className={`mt-1 text-[21px] font-semibold leading-tight tracking-tight ${INK}`}>
-            Historical Performance
+            Past Results
           </h1>
           <p className={`mt-1 text-[11px] leading-relaxed ${BODY}`}>
-            Every BUY and AVOID the desk issued, re-marked against each daily close.
+            Every BUY and AVOID the desk gave, checked against each day&apos;s closing price.
             {sessionDate ? (
               <>
                 {" "}
@@ -225,26 +227,26 @@ export default function HistoryPage() {
 
       {loaded && stats.buyResolved === 0 && stats.avoidResolved === 0 && (
         <p className={`border-l-2 border-[#3A4553] px-3 py-1.5 text-[11px] leading-relaxed ${BODY}`}>
-          <span className={`font-semibold ${INK}`}>No resolved calls yet.</span> A BUY settles on its target, its stop
-          or the 30-session clock; an AVOID settles once the name moves 1% off the call close.
+          <span className={`font-semibold ${INK}`}>No closed calls yet.</span> A BUY closes at its target, at its
+          stop, or after 30 sessions. An AVOID is settled once the price moves 1% away from the call price.
         </p>
       )}
 
       {/* Headline audit metrics */}
       <div className={`grid grid-cols-2 border-l border-t sm:grid-cols-3 lg:grid-cols-6 ${HAIR}`}>
         <Stat
-          label="Buy hit rate"
+          label="Buy win rate"
           value={rate(stats.buyHitRatePct)}
-          sub={stats.buyResolved ? `${stats.buyWins}W / ${stats.buyLosses}L settled` : "none settled"}
+          sub={stats.buyResolved ? `${stats.buyWins} won / ${stats.buyLosses} lost` : "none closed"}
           tone={stats.buyHitRatePct === null ? DIM : undefined}
         />
         <Stat
-          label="Avoid success"
+          label="Avoid was right"
           value={rate(stats.avoidRatePct)}
           sub={
             stats.avoidResolved
-              ? `${stats.avoidConfirmed} confirmed / ${stats.avoidMissed} missed`
-              : "none resolved"
+              ? `${stats.avoidConfirmed} right / ${stats.avoidMissed} wrong`
+              : "none closed"
           }
           tone={stats.avoidRatePct === null ? DIM : undefined}
         />
@@ -255,21 +257,21 @@ export default function HistoryPage() {
           tone={(stats.avgBuyReturnPct ?? 0) >= 0 ? UP : DOWN}
         />
         <Stat
-          label="Avg AVOID saved"
+          label="Avg drop avoided"
           value={signed(stats.avgAvoidReturnPct)}
-          sub={`${stats.avoids} avoids · positive = drop avoided`}
+          sub={`${stats.avoids} avoids · plus = drop avoided`}
           tone={(stats.avgAvoidReturnPct ?? 0) >= 0 ? UP : DOWN}
         />
         <Stat
-          label="Avg settled P&L"
+          label="Avg closed return"
           value={signed(stats.avgReturnPct)}
-          sub={`${closedRows.length} settled calls`}
+          sub={`${closedRows.length} closed calls`}
           tone={(stats.avgReturnPct ?? 0) >= 0 ? UP : DOWN}
         />
         <Stat
-          label="Open exposure"
+          label="Still open"
           value={String(stats.open)}
-          sub={`of ${stats.total} logged · ${stats.buys} BUY / ${stats.avoids} AVOID`}
+          sub={`of ${stats.total} calls · ${stats.buys} BUY / ${stats.avoids} AVOID`}
         />
       </div>
 
@@ -287,7 +289,7 @@ export default function HistoryPage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search ticker, date, status…"
+              placeholder="Search ticker, date, result…"
               aria-label="Search the audit ledger"
               className={`w-full border bg-[#0B0F14] py-1.5 pl-8 pr-2.5 font-mono text-[11px] text-[#E7EBF0] placeholder:text-[#67717F] focus:border-[#3A4553] focus:outline-none ${HAIR}`}
             />
@@ -324,13 +326,13 @@ export default function HistoryPage() {
                 <th className="px-2.5 py-2 text-right font-medium">Stop</th>
                 <th className="px-2.5 py-2 text-right font-medium">Target</th>
                 <th className="px-2.5 py-2 text-right font-medium">Exit</th>
-                <th className="px-2.5 py-2 text-right font-medium">Mark</th>
-                <th className="px-2.5 py-2 text-right font-medium">Ret</th>
-                <th className="px-2.5 py-2 text-right font-medium">Max gain</th>
-                <th className="px-2.5 py-2 text-right font-medium">Max DD</th>
-                <th className="px-2.5 py-2 text-right font-medium">Sess</th>
-                <th className="px-2.5 py-2 font-medium">Status</th>
-                <th className="px-2.5 py-2 font-sans font-medium">Basis</th>
+                <th className="px-2.5 py-2 text-right font-medium">Last price</th>
+                <th className="px-2.5 py-2 text-right font-medium">Return</th>
+                <th className="px-2.5 py-2 text-right font-medium">Best</th>
+                <th className="px-2.5 py-2 text-right font-medium">Worst</th>
+                <th className="px-2.5 py-2 text-right font-medium">Sessions</th>
+                <th className="px-2.5 py-2 font-medium">Result</th>
+                <th className="px-2.5 py-2 font-sans font-medium">Why</th>
               </tr>
             </thead>
             <tbody>
@@ -388,12 +390,12 @@ export default function HistoryPage() {
                     <td className="whitespace-nowrap px-2.5 py-[7px]">
                       <span className="inline-flex items-baseline gap-1.5">
                         <span className={`h-1 w-1 shrink-0 translate-y-[-1px] rounded-full ${tone.dot}`} />
-                        <span className={`text-[10px] ${tone.text}`}>{entry.status}</span>
+                        <span className={`text-[10px] ${tone.text}`}>{plain(entry.status)}</span>
                       </span>
                     </td>
                     <td className="max-w-[19rem] px-2.5 py-[7px] font-sans" title={entry.notes}>
                       <span className={`block truncate text-[10px] font-medium ${MUTED}`}>
-                        {entry.label ?? entry.call}
+                        {plain(entry.label ?? entry.call)}
                       </span>
                       <span className={`block truncate text-[10px] ${DIM}`}>{entry.notes}</span>
                     </td>
@@ -404,8 +406,8 @@ export default function HistoryPage() {
                 <tr>
                   <td colSpan={14} className={`px-4 py-7 text-center font-sans text-[11px] ${DIM}`}>
                     {isFiltered
-                      ? "No calls match this filter — clear the search to see the full ledger."
-                      : "No audited signals yet — the ledger fills each time the close is processed."}
+                      ? "No call matches this filter — clear the search to see the full list."
+                      : "No calls yet — the list fills each time the close is processed."}
                   </td>
                 </tr>
               )}
@@ -415,8 +417,8 @@ export default function HistoryPage() {
 
         <div className={`flex flex-wrap items-center justify-between gap-2 border-t px-2.5 py-2 font-mono text-[10px] tabular-nums ${HAIR} ${DIM}`}>
           <span>
-            {stats.buyWins} target hits · {stats.buyLosses} stopped/timed out · {stats.avoidConfirmed} avoided
-            correctly · {stats.open} open
+            {stats.buyWins} hit target · {stats.buyLosses} stopped or timed out · {stats.avoidConfirmed} avoids
+            were right · {stats.open} still open
           </span>
           <span className="lg:hidden">Swipe the table sideways.</span>
         </div>

@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { plain, plainProse } from "@/lib/plainLabels";
+
 /** Six-layer pre-breakout desk: posture, top setups, distribution alerts. */
 export const dynamic = "force-dynamic";
 
@@ -151,9 +153,9 @@ const shortDate = (iso: string | null | undefined) => {
 
 const seasonalityLine = (s: Seasonality) =>
   [
-    s.status,
+    plain(s.status),
     s.coverage === "SECTOR" ? `${s.month ?? "—"} sector` : s.month,
-    s.winRate60Pct === null ? null : `60d win ${pct(s.winRate60Pct, 0)}%`,
+    s.winRate60Pct === null ? null : `60-day win ${pct(s.winRate60Pct, 0)}%`,
     s.avgForward60Pct === null ? null : `avg ${signedPct(s.avgForward60Pct)}`,
   ]
     .filter(Boolean)
@@ -164,10 +166,10 @@ const setupMeta = (setup: InstitutionalSetup) => {
   const parts: string[] = [];
   const vol = m.volumeRatio50 ?? m.volumeRatio20;
   if (vol !== null && vol !== undefined) parts.push(`vol ${pct(vol)}x`);
-  if (m.dryUpRatio !== null && m.dryUpRatio !== undefined) parts.push(`dry-up ${pct(m.dryUpRatio * 100, 0)}%`);
-  if (m.freeFloatPct !== null && m.freeFloatPct !== undefined) parts.push(`float ${pct(m.freeFloatPct, 1)}%`);
+  if (m.dryUpRatio !== null && m.dryUpRatio !== undefined) parts.push(`quiet volume ${pct(m.dryUpRatio * 100, 0)}%`);
+  if (m.freeFloatPct !== null && m.freeFloatPct !== undefined) parts.push(`free shares ${pct(m.freeFloatPct, 1)}%`);
   if (setup.floatTurnover.pct !== null) parts.push(`turnover ${pct(setup.floatTurnover.pct)}%`);
-  if (m.ret20dPct !== null && m.ret20dPct !== undefined) parts.push(`20d ${signedPct(m.ret20dPct)}`);
+  if (m.ret20dPct !== null && m.ret20dPct !== undefined) parts.push(`20-day move ${signedPct(m.ret20dPct)}`);
   if (m.peRatio !== null && m.peRatio !== undefined) parts.push(`p/e ${pct(m.peRatio)}`);
   return parts.join("  ·  ");
 };
@@ -282,9 +284,6 @@ export default function DailyDeskPage() {
   const regime = alpha?.marketRegime.regime ?? "UNKNOWN";
   const kse = latest?.kse100;
   const kseUp = (kse?.changePct ?? 0) >= 0;
-  const breadth = desk?.macroBreadthPct ?? null;
-  const breadthFloor = desk?.macroBreadthFloorPct ?? 40;
-  const breadthOk = breadth !== null && breadth >= breadthFloor;
   const regimeAsOf = alpha?.sessionDate ?? null;
   const regimeStale = Boolean(regimeAsOf && latest && regimeAsOf !== latest.sessionDate);
   const expected = latest?.expectedSessionDate ?? latest?.sessionDate ?? null;
@@ -293,14 +292,14 @@ export default function DailyDeskPage() {
     : true;
   const inputs = desk
     ? [
-        `NCCPL ${desk.flowSession ?? "not stored"}`,
+        `Fund flow ${desk.flowSession ?? "not stored"}`,
         `${desk.flowSessions} sessions`,
         `${desk.sectorsTracked} sectors`,
-        `${desk.catalystEvents} catalyst filings`,
-        `dry-up ${desk.dryUpBandPct?.join("–") ?? "20–30"}%`,
-        `pivot ${desk.pocketPivotMultiple ?? 2}x`,
-        `time-stop ${desk.timeStopSessions ?? 30}`,
-        `${desk.carryTrapsSuppressed ?? 0} carry traps suppressed`,
+        `${desk.catalystEvents} company filings`,
+        `quiet volume ${desk.dryUpBandPct?.join("–") ?? "20–30"}%`,
+        `volume spike ${desk.pocketPivotMultiple ?? 2}x`,
+        `${desk.timeStopSessions ?? 30}-session limit`,
+        `${desk.carryTrapsSuppressed ?? 0} weak setups removed`,
       ].join("   ·   ")
     : null;
 
@@ -309,7 +308,7 @@ export default function DailyDeskPage() {
       <header className={`flex flex-wrap items-end justify-between gap-3 border-b pb-3 ${HAIR}`}>
         <div className="min-w-0">
           <div className={`font-mono text-[9px] uppercase tracking-[0.22em] ${DIM}`}>
-            PSX · Institutional Equity Desk
+            PSX · Daily Trade Desk
           </div>
           <h1 className={`mt-1 text-[21px] font-semibold leading-tight tracking-tight ${INK}`}>
             Today&apos;s Trade Desk
@@ -321,9 +320,9 @@ export default function DailyDeskPage() {
           </span>
           <span className="hidden h-3 w-px bg-[#252D38] sm:block" />
           <span className="uppercase tracking-[0.14em]">
-            EOD close{" "}
+            Closing prices{" "}
             <span className={`ml-1 ${sessionFresh ? UP : WARN}`}>
-              {sessionFresh ? "certified" : `stale · expected ${expected}`}
+              {sessionFresh ? "today" : `out of date · expected ${expected}`}
             </span>
           </span>
         </div>
@@ -331,15 +330,15 @@ export default function DailyDeskPage() {
 
       {!latest && (
         <div className={`${PANEL} px-4 py-3 text-[12px] ${BODY}`}>
-          No signal file yet — run{" "}
+          No data file yet — run{" "}
           <code className="font-mono text-[11px] text-[#C6A35F]">python backend/scripts/process_daily_tape.py</code>.
         </div>
       )}
 
       {/* Posture */}
       <section className={`${PANEL} overflow-hidden`}>
-        <BoardHeading title="Market & Rate Posture" note={`SBP floor 11.00% · ceiling 13.00%`} />
-        <div className="grid grid-cols-2 divide-[#1C222B] sm:grid-cols-4 sm:divide-x">
+        <BoardHeading title="Market and interest rate" note={`SBP floor 11.00% · ceiling 13.00%`} />
+        <div className="grid grid-cols-2 divide-[#1C222B] sm:divide-x">
           <Kpi
             label="SBP policy rate"
             value={`${pct(sbpRate, 2)}%`}
@@ -355,20 +354,6 @@ export default function DailyDeskPage() {
                 : `${signedPct(kse.changePct, 2)} on the session`
             }
             tone={kse?.close === null || kse?.close === undefined ? MUTED : kseUp ? UP : DOWN}
-            className={`border-b border-l border-[#1C222B] sm:border-b-0 ${HAIR}`}
-          />
-          <Kpi
-            label="Macro breadth"
-            value={breadth === null ? "—" : `${pct(breadth, 1)}%`}
-            sub={`vs ${pct(breadthFloor, 0)}% floor · ${breadthOk ? "pass" : "fail"}`}
-            tone={breadthOk ? UP : DOWN}
-            className={`border-b border-[#1C222B] sm:border-b-0 sm:border-l ${HAIR}`}
-          />
-          <Kpi
-            label="Institutions · 10s"
-            value={`PKR ${pkrM(desk?.institutionalNetPkr)}`}
-            sub={`NCCPL through ${desk?.flowSession ?? "—"}`}
-            tone={(desk?.institutionalNetPkr ?? 0) >= 0 ? UP : DOWN}
             className="border-l border-[#1C222B]"
           />
         </div>
@@ -376,7 +361,9 @@ export default function DailyDeskPage() {
         <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t px-3.5 py-2.5 sm:px-4 ${HAIR}`}>
           <span className="inline-flex items-center gap-1.5">
             <span className={`h-1.5 w-1.5 rounded-full ${REGIME_DOT[regime] ?? REGIME_DOT.UNKNOWN}`} />
-            <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.16em] ${INK}`}>{regime}</span>
+            <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.16em] ${INK}`}>
+              {plain(regime)}
+            </span>
           </span>
           {regimeStale && (
             <span className={`font-mono text-[9px] uppercase tracking-[0.14em] ${WARN}`}>
@@ -385,8 +372,8 @@ export default function DailyDeskPage() {
           )}
           <p className={`min-w-0 text-[11px] leading-relaxed ${BODY}`}>
             {alpha
-              ? `${regimeStale ? `Archived ${regimeAsOf} read: ` : ""}${alpha.marketRegime.posture}`
-              : "Regime read unavailable for this session."}
+              ? `${regimeStale ? `Archived ${regimeAsOf} read: ` : ""}${plainProse(alpha.marketRegime.posture)}`
+              : "Market read not available for this session."}
           </p>
         </div>
 
@@ -400,12 +387,12 @@ export default function DailyDeskPage() {
       {/* Top setups */}
       <section className={`${PANEL} overflow-hidden`}>
         <BoardHeading
-          title="Buy Board · Top Setups"
-          note={`${setups.length} shown · min ${desk?.minConfluence ?? 3}/6 layers`}
+          title="Buy Board · Best Setups"
+          note={`${setups.length} shown · needs ${desk?.minConfluence ?? 3} of 6 checks`}
         />
         {setups.length === 0 ? (
           <p className={`px-4 py-7 text-center text-[11px] ${DIM}`}>
-            No name clears three of the six framework layers this session.
+            No share passes enough checks this session.
           </p>
         ) : (
           <div className="divide-y divide-[#161C24]">
@@ -416,7 +403,7 @@ export default function DailyDeskPage() {
                     <span className={`font-mono text-[13px] font-semibold tracking-wide ${INK}`}>{setup.ticker}</span>
                     <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${DIM}`}>{setup.sector}</span>
                     <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${MUTED}`}>
-                      {setup.strategy}
+                      {plain(setup.strategy)}
                     </span>
                   </div>
                   <div className="flex items-baseline gap-4 font-mono text-[11px] tabular-nums">
@@ -430,7 +417,7 @@ export default function DailyDeskPage() {
 
                 <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
                   <Field
-                    label="Entry zone"
+                    label="Buy zone"
                     value={
                       setup.entryZone.low === setup.entryZone.high
                         ? money(setup.entryZone.low)
@@ -438,18 +425,18 @@ export default function DailyDeskPage() {
                     }
                   />
                   <Field
-                    label="Invalidation"
+                    label="Sell if below"
                     value={`PKR ${money(setup.invalidationPrice)}`}
                     sub={`${pct(((setup.invalidationPrice - setup.close) / setup.close) * 100, 1)}% from close`}
                     tone={DOWN}
                   />
                   <Field
-                    label="Time stop"
-                    value={`${setup.timeStop.sessionsRemaining}/${setup.timeStop.limit} sess`}
+                    label="Holding limit"
+                    value={`${setup.timeStop.sessionsRemaining}/${setup.timeStop.limit} sessions`}
                     sub={`exit by ${shortDate(setup.timeStop.deadline)}`}
                   />
                   <Field
-                    label="Flow · institutions"
+                    label="Big-player flow"
                     value={`PKR ${pkrM(setup.metrics.institutionalNetPkr)}`}
                     sub={`${setup.metrics.flowSessions ?? 0} sessions stored`}
                     tone={(setup.metrics.institutionalNetPkr ?? 0) >= 0 ? UP : MUTED}
@@ -458,13 +445,17 @@ export default function DailyDeskPage() {
 
                 <div className={`mt-2.5 space-y-1 border-t pt-2 ${HAIR}`}>
                   <p className={`text-[11px] leading-relaxed ${BODY}`}>
-                    <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>Trigger</span>
-                    {setup.trigger}
+                    <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>
+                      Why now
+                    </span>
+                    {plainProse(setup.trigger)}
                   </p>
                   {setup.ignition ? (
                     <p className={`text-[11px] leading-relaxed ${MUTED}`}>
-                      <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>Ignition</span>
-                      {setup.ignition}
+                      <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>
+                        Buy signal
+                      </span>
+                      {plainProse(setup.ignition)}
                     </p>
                   ) : null}
                 </div>
@@ -472,7 +463,7 @@ export default function DailyDeskPage() {
                 <div className={`mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] tabular-nums ${DIM}`}>
                   <span>{setupMeta(setup)}</span>
                   <span className="text-[#7C8695]">{seasonalityLine(setup.seasonality)}</span>
-                  <span>setup score {setup.score}</span>
+                  <span>score {setup.score}</span>
                 </div>
               </article>
             ))}
@@ -482,10 +473,10 @@ export default function DailyDeskPage() {
 
       {/* Avoid board */}
       <section className={`${PANEL} overflow-hidden`}>
-        <BoardHeading title="Avoid Board · Distribution" note={`${alerts.length} shown · closed out on the tape`} />
+        <BoardHeading title="Avoid Board · Risk Flags" note={`${alerts.length} shown · closes from the tape`} />
         {alerts.length === 0 ? (
           <p className={`px-4 py-7 text-center text-[11px] ${DIM}`}>
-            No distribution, free-float turnover, dead-capital or stale-tape flag is stored for this session.
+            No risk flag is stored for this session.
           </p>
         ) : (
           <div className="divide-y divide-[#161C24]">
@@ -495,31 +486,33 @@ export default function DailyDeskPage() {
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <span className={`font-mono text-[13px] font-semibold tracking-wide ${INK}`}>{alert.ticker}</span>
                     <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${DIM}`}>{alert.sector}</span>
-                    <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${MUTED}`}>{alert.alert}</span>
+                    <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${MUTED}`}>
+                      {plain(alert.alert)}
+                    </span>
                   </div>
                   <span className={`font-mono text-[13px] font-semibold tabular-nums ${DOWN}`}>
                     {alert.floatTurnoverPct !== undefined && alert.floatTurnoverPct !== null
                       ? `${pct(alert.floatTurnoverPct, 1)}%`
                       : `PKR ${pkrM(alert.instNetPkr)}`}
-                    <span className={`ml-1 text-[9px] uppercase tracking-[0.14em] ${DIM}`}>float turn</span>
+                    <span className={`ml-1 text-[9px] uppercase tracking-[0.14em] ${DIM}`}>of shares traded</span>
                   </span>
                 </div>
 
                 <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
                   <Field
-                    label="Institutions"
+                    label="Big-player flow"
                     value={`PKR ${pkrM(alert.instNetPkr)}`}
                     sub={`sold ${alert.sellStreak} sessions`}
                     tone={DOWN}
                   />
                   <Field
-                    label="20d return"
+                    label="20-day move"
                     value={signedPct(alert.ret20dPct)}
-                    sub="into the alert"
+                    sub="before the alert"
                     tone={(alert.ret20dPct ?? 0) >= 0 ? WARN : DOWN}
                   />
                   <Field
-                    label="Float turnover"
+                    label="Shares traded"
                     value={
                       alert.floatTurnoverPct !== undefined && alert.floatTurnoverPct !== null
                         ? `${pct(alert.floatTurnoverPct, 1)}%`
@@ -527,10 +520,12 @@ export default function DailyDeskPage() {
                     }
                     sub={`flag at ${desk?.freeFloatDistributionPct ?? 15}%+`}
                   />
-                  <Field label="Alert score" value={String(alert.score)} sub="framework weight" />
+                  <Field label="Risk score" value={String(alert.score)} sub="flag weight" />
                 </div>
 
-                <p className={`mt-2.5 border-t pt-2 text-[11px] leading-relaxed ${HAIR} ${BODY}`}>{alert.detail}</p>
+                <p className={`mt-2.5 border-t pt-2 text-[11px] leading-relaxed ${HAIR} ${BODY}`}>
+                  {plainProse(alert.detail)}
+                </p>
                 <div className={`mt-1.5 font-mono text-[10px] tabular-nums ${DIM}`}>
                   {seasonalityLine(alert.seasonality)}
                 </div>
@@ -539,8 +534,9 @@ export default function DailyDeskPage() {
           </div>
         )}
         <p className={`border-t px-3.5 py-2 text-[10px] leading-snug sm:px-4 ${HAIR} ${DIM}`}>
-          Flags fire on stored tape only: sustained institutional net selling, a single session above 15% of free
-          float, retail chasing an extension, rights priced above TERP, the 30-session clock, or no printed volume.
+          Flags use today&apos;s prices only: big players keep selling, one day trades more than 15% of the free
+          shares, small buyers chase a big run, a rights issue is priced above its fair value, 30 sessions pass
+          with no progress, or a share prints no volume.
         </p>
       </section>
     </div>
