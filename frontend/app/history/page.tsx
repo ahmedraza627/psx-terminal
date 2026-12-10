@@ -66,21 +66,21 @@ const returnPct = (entry: LedgerEntry) => entry.returnPct ?? entry.pnlPct ?? 0;
 
 const CLOSED = new Set(["TARGET HIT", "STOPPED / INVALIDATED", "TIME-STOPPED", "AVOID CONFIRMED", "AVOID MISSED"]);
 
-const INK = "text-[#E7EBF0]";
-const BODY = "text-[#98A2B0]";
-const MUTED = "text-[#8A94A2]";
-const DIM = "text-[#67717F]";
-const HAIR = "border-[#1C222B]";
-const UP = "text-[#4FAE8B]";
-const DOWN = "text-[#C4706A]";
-const WARN = "text-[#C6A35F]";
+const INK = "text-[#F2F5F9]";
+const BODY = "text-[#C2CAD5]";
+const MUTED = "text-[#A7B1BF]";
+const DIM = "text-[#8B96A5]";
+const HAIR = "border-[#2A3444]";
+const UP = "text-[#5CC49E]";
+const DOWN = "text-[#E08C86]";
+const WARN = "text-[#D8B87A]";
 
 /** Only direction and settlement get colour; everything else is ink on charcoal. */
 const statusTone = (status: string) => {
-  if (status === "TARGET HIT" || status === "AVOID CONFIRMED") return { dot: "bg-[#4FAE8B]", text: UP };
-  if (status === "STOPPED / INVALIDATED" || status === "AVOID MISSED") return { dot: "bg-[#C4706A]", text: DOWN };
-  if (status === "TIME-STOPPED") return { dot: "bg-[#C6A35F]", text: WARN };
-  return { dot: "bg-[#3A4553]", text: MUTED };
+  if (status === "TARGET HIT" || status === "AVOID CONFIRMED") return { dot: "bg-[#5CC49E]", text: UP };
+  if (status === "STOPPED / INVALIDATED" || status === "AVOID MISSED") return { dot: "bg-[#E08C86]", text: DOWN };
+  if (status === "TIME-STOPPED") return { dot: "bg-[#D8B87A]", text: WARN };
+  return { dot: "bg-[#5B6778]", text: MUTED };
 };
 
 function Stat({
@@ -201,7 +201,7 @@ export default function HistoryPage() {
             {sessionDate ? (
               <>
                 {" "}
-                Marked through <span className="font-mono tabular-nums text-[#C9D0D9]">{sessionDate}</span>.
+                Marked through <span className="font-mono tabular-nums text-[#D6DDE6]">{sessionDate}</span>.
               </>
             ) : null}
           </p>
@@ -215,8 +215,8 @@ export default function HistoryPage() {
               aria-pressed={filter === tab}
               className={`flex-1 px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors sm:flex-none ${
                 filter === tab
-                  ? "bg-[#1A212B] text-[#E7EBF0]"
-                  : "text-[#8A94A2] hover:bg-[#12181F] hover:text-[#E7EBF0]"
+                  ? "bg-[#22303F] text-[#F2F5F9]"
+                  : "text-[#A7B1BF] hover:bg-[#182231] hover:text-[#F2F5F9]"
               }`}
             >
               {tab}
@@ -226,7 +226,7 @@ export default function HistoryPage() {
       </div>
 
       {loaded && stats.buyResolved === 0 && stats.avoidResolved === 0 && (
-        <p className={`border-l-2 border-[#3A4553] px-3 py-1.5 text-[11px] leading-relaxed ${BODY}`}>
+        <p className={`border-l-2 border-[#5B6778] px-3 py-1.5 text-[11px] leading-relaxed ${BODY}`}>
           <span className={`font-semibold ${INK}`}>No closed calls yet.</span> A BUY closes at its target, at its
           stop, or after 30 sessions. An AVOID is settled once the price moves 1% away from the call price.
         </p>
@@ -291,12 +291,12 @@ export default function HistoryPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search ticker, date, result…"
               aria-label="Search the audit ledger"
-              className={`w-full border bg-[#0B0F14] py-1.5 pl-8 pr-2.5 font-mono text-[11px] text-[#E7EBF0] placeholder:text-[#67717F] focus:border-[#3A4553] focus:outline-none ${HAIR}`}
+              className={`w-full border bg-[#0B0F14] py-1.5 pl-8 pr-2.5 font-mono text-[11px] text-[#F2F5F9] placeholder:text-[#8B96A5] focus:border-[#5B6778] focus:outline-none ${HAIR}`}
             />
           </div>
           <div className={`flex items-center gap-2.5 font-mono text-[10px] tabular-nums ${DIM}`}>
             <span>
-              <span className="text-[#C9D0D9]">{rows.length}</span> of {entries.length} rows
+              <span className="text-[#D6DDE6]">{rows.length}</span> of {entries.length} rows
             </span>
             {isFiltered && (
               <button
@@ -305,7 +305,7 @@ export default function HistoryPage() {
                   setQuery("");
                   setFilter("ALL");
                 }}
-                className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#8A94A2] transition-colors hover:bg-[#12181F] hover:text-[#E7EBF0] ${HAIR}`}
+                className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#A7B1BF] transition-colors hover:bg-[#182231] hover:text-[#F2F5F9] ${HAIR}`}
               >
                 Reset
               </button>
@@ -316,7 +316,7 @@ export default function HistoryPage() {
         <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
           <table className="w-full min-w-[1120px] text-left font-mono text-[11px]">
             <thead
-              className={`sticky top-0 z-10 border-b bg-[#0B0F14] text-[9px] uppercase tracking-[0.14em] text-[#67717F] ${HAIR}`}
+              className={`sticky top-0 z-10 border-b bg-[#0B0F14] text-[9px] uppercase tracking-[0.14em] text-[#8B96A5] ${HAIR}`}
             >
               <tr>
                 <th className="px-2.5 py-2 font-medium">Date</th>
@@ -343,7 +343,7 @@ export default function HistoryPage() {
                 return (
                   <tr
                     key={`${entry.date}-${entry.ticker}-${entry.call}-${index}`}
-                    className="border-b border-[#141A22] transition-colors last:border-b-0 hover:bg-[#10161D]"
+                    className="border-b border-[#1E2833] transition-colors last:border-b-0 hover:bg-[#161F2B]"
                   >
                     <td className={`whitespace-nowrap px-2.5 py-[7px] text-[10px] tabular-nums ${MUTED}`}>
                       {entry.date}
@@ -356,13 +356,13 @@ export default function HistoryPage() {
                     }`}>
                       {entry.call}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#C9D0D9]`}>
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#D6DDE6]`}>
                       {num(entryPrice(entry))}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#A98480]`}>
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#D9A29C]`}>
                       {num(entry.stop)}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#8FB6A6]`}>
+                    <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#A6D2C0]`}>
                       {num(entry.target)}
                     </td>
                     <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums ${MUTED}`}>
@@ -378,10 +378,10 @@ export default function HistoryPage() {
                     >
                       {signed(ret, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#7F9E92]">
+                    <td className="whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#9CC0B2]">
                       {signed(entry.maxGainPct, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#A98480]">
+                    <td className="whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums text-[#D9A29C]">
                       {signed(entry.maxDrawdownPct, 1)}
                     </td>
                     <td className={`whitespace-nowrap px-2.5 py-[7px] text-right tabular-nums ${MUTED}`}>

@@ -176,21 +176,21 @@ const setupMeta = (setup: InstitutionalSetup) => {
 
 /* ---------- restrained institutional palette ---------- */
 
-const INK = "text-[#E7EBF0]";
-const BODY = "text-[#98A2B0]";
-const MUTED = "text-[#8A94A2]";
-const DIM = "text-[#67717F]";
-const HAIR = "border-[#1C222B]";
-const PANEL = "border border-[#1C222B] bg-[#0B0F14]";
-const UP = "text-[#4FAE8B]";
-const DOWN = "text-[#C4706A]";
-const WARN = "text-[#C6A35F]";
+const INK = "text-[#F2F5F9]";
+const BODY = "text-[#C2CAD5]";
+const MUTED = "text-[#A7B1BF]";
+const DIM = "text-[#8B96A5]";
+const HAIR = "border-[#2A3444]";
+const PANEL = "border border-[#2A3444] bg-[#111827]";
+const UP = "text-[#5CC49E]";
+const DOWN = "text-[#E08C86]";
+const WARN = "text-[#D8B87A]";
 
 const REGIME_DOT: Record<string, string> = {
-  TRENDING: "bg-[#4FAE8B]",
-  CHOPPY: "bg-[#C6A35F]",
-  STRESS: "bg-[#C4706A]",
-  UNKNOWN: "bg-[#3A4553]",
+  TRENDING: "bg-[#5CC49E]",
+  CHOPPY: "bg-[#D8B87A]",
+  STRESS: "bg-[#E08C86]",
+  UNKNOWN: "bg-[#5B6778]",
 };
 
 function Field({
@@ -253,7 +253,7 @@ function Confluence({ confluence }: { confluence: InstitutionalSetup["confluence
         {confluence.layers.map((layer) => (
           <span
             key={layer.key}
-            className={`h-2.5 w-[5px] ${layer.met ? "bg-[#4FAE8B]" : "bg-[#252D38]"}`}
+            className={`h-2.5 w-[5px] ${layer.met ? "bg-[#5CC49E]" : "bg-[#333F4F]"}`}
           />
         ))}
       </span>
@@ -318,7 +318,7 @@ export default function DailyDeskPage() {
           <span className="uppercase tracking-[0.14em]">
             Session <span className={`ml-1 ${INK}`}>{latest?.sessionDate ?? "—"}</span>
           </span>
-          <span className="hidden h-3 w-px bg-[#252D38] sm:block" />
+          <span className="hidden h-3 w-px bg-[#333F4F] sm:block" />
           <span className="uppercase tracking-[0.14em]">
             Closing prices{" "}
             <span className={`ml-1 ${sessionFresh ? UP : WARN}`}>
@@ -331,19 +331,19 @@ export default function DailyDeskPage() {
       {!latest && (
         <div className={`${PANEL} px-4 py-3 text-[12px] ${BODY}`}>
           No data file yet — run{" "}
-          <code className="font-mono text-[11px] text-[#C6A35F]">python backend/scripts/process_daily_tape.py</code>.
+          <code className="font-mono text-[11px] text-[#D8B87A]">python backend/scripts/process_daily_tape.py</code>.
         </div>
       )}
 
       {/* Posture */}
       <section className={`${PANEL} overflow-hidden`}>
         <BoardHeading title="Market and interest rate" note={`SBP floor 11.00% · ceiling 13.00%`} />
-        <div className="grid grid-cols-2 divide-[#1C222B] sm:divide-x">
+        <div className="grid grid-cols-2 divide-[#2A3444] sm:divide-x">
           <Kpi
             label="SBP policy rate"
             value={`${pct(sbpRate, 2)}%`}
             sub="Overnight target"
-            className={`border-b border-[#1C222B] sm:border-b-0 ${HAIR}`}
+            className={`border-b border-[#2A3444] sm:border-b-0 ${HAIR}`}
           />
           <Kpi
             label="KSE-100"
@@ -354,7 +354,7 @@ export default function DailyDeskPage() {
                 : `${signedPct(kse.changePct, 2)} on the session`
             }
             tone={kse?.close === null || kse?.close === undefined ? MUTED : kseUp ? UP : DOWN}
-            className="border-l border-[#1C222B]"
+            className="border-l border-[#2A3444]"
           />
         </div>
 
@@ -395,7 +395,7 @@ export default function DailyDeskPage() {
             No share passes enough checks this session.
           </p>
         ) : (
-          <div className="divide-y divide-[#161C24]">
+          <div className="divide-y divide-[#243040]">
             {setups.map((setup) => (
               <article key={`${setup.strategy}-${setup.ticker}`} className="px-3.5 py-3 sm:px-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -462,7 +462,7 @@ export default function DailyDeskPage() {
 
                 <div className={`mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] tabular-nums ${DIM}`}>
                   <span>{setupMeta(setup)}</span>
-                  <span className="text-[#7C8695]">{seasonalityLine(setup.seasonality)}</span>
+                  <span className="text-[#9AA5B3]">{seasonalityLine(setup.seasonality)}</span>
                   <span>score {setup.score}</span>
                 </div>
               </article>
@@ -479,7 +479,7 @@ export default function DailyDeskPage() {
             No risk flag is stored for this session.
           </p>
         ) : (
-          <div className="divide-y divide-[#161C24]">
+          <div className="divide-y divide-[#243040]">
             {alerts.map((alert) => (
               <article key={`${alert.alert}-${alert.ticker}`} className="px-3.5 py-3 sm:px-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

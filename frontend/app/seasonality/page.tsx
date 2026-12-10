@@ -166,10 +166,10 @@ const MAX_RANGE_PCT = 45;
 type Action = "Buy on weak days" | "Wait for a signal" | "Too high, wait" | "Skip";
 
 const ACTION_TONE: Record<Action, string> = {
-  "Buy on weak days": "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  "Wait for a signal": "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  "Too high, wait": "border-rose-500/40 bg-rose-500/10 text-rose-300",
-  Skip: "border-slate-700 bg-slate-800/60 text-slate-400",
+  "Buy on weak days": "border-[#2E4A40] bg-[#10211B] text-emerald-300",
+  "Wait for a signal": "border-[#4A4128] bg-[#221B0E] text-amber-300",
+  "Too high, wait": "border-[#4A3030] bg-[#221215] text-rose-300",
+  Skip: "border-[#334155] bg-[#161F2B] text-[#C2CAD5]",
 };
 
 const MONTHS = [
@@ -188,10 +188,10 @@ const MONTHS = [
 ];
 
 const statusTone = (status: string) => {
-  if (status === STATUS_ACTIVE) return "border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
-  if (status === STATUS_EXTENDED) return "border-rose-500/40 bg-rose-500/10 text-rose-300";
-  if (status === STATUS_WATCH) return "border-amber-500/40 bg-amber-500/10 text-amber-300";
-  return "border-slate-700 bg-slate-800/60 text-slate-400";
+  if (status === STATUS_ACTIVE) return "border-[#2E4A40] bg-[#10211B] text-emerald-300";
+  if (status === STATUS_EXTENDED) return "border-[#4A3030] bg-[#221215] text-rose-300";
+  if (status === STATUS_WATCH) return "border-[#4A4128] bg-[#221B0E] text-amber-300";
+  return "border-[#334155] bg-[#161F2B] text-[#C2CAD5]";
 };
 
 const shortStatus = (status: string) => {
@@ -344,9 +344,9 @@ export default function SeasonalityPage() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-amber-500/40 bg-slate-950 p-6 text-sm text-amber-300">
+      <div className="rounded-2xl border border-[#4A4128] bg-[#0B0F14] p-6 text-sm text-amber-300">
         No seasonal data file found. Run{" "}
-        <code className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-amber-200">
+        <code className="rounded bg-[#111827] px-1.5 py-0.5 font-mono text-xs text-amber-200">
           python backend/src/quant/seasonality.py
         </code>{" "}
         to build <span className="font-mono text-xs">frontend/public/data/seasonality_matrix.json</span>.
@@ -356,7 +356,7 @@ export default function SeasonalityPage() {
 
   if (!data) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-950 p-8 text-center font-mono text-xs text-slate-500">
+      <div className="rounded-2xl border border-[#2A3444] bg-[#0B0F14] p-8 text-center font-mono text-xs text-[#A7B1BF]">
         Loading seasonal data…
       </div>
     );
@@ -373,23 +373,23 @@ export default function SeasonalityPage() {
   return (
     <div className="space-y-5">
       {/* header */}
-      <div className="flex flex-col gap-3 border-b border-slate-800 pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#2A3444] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold tracking-tight text-slate-50 sm:text-xl">
+            <h1 className="text-lg font-semibold tracking-tight text-[#F2F5F9] sm:text-xl">
               Seasonal Playbook
             </h1>
-            <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+            <span className="rounded border border-[#2E4A40] bg-[#10211B] px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
               {meta.currentMonthLabel.toUpperCase()} · NOW &amp; UPCOMING
             </span>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+          <p className="mt-1 text-[11px] leading-relaxed text-[#C2CAD5]">
             {actionNow.length} liquid shares to buy now · {activeSectors.length} sectors in their good months ·{" "}
             {upcoming.length} opening in the next 3 months · {extendedNow.length} too high to buy.
             SBP Policy Rate: 12.00% · ceiling 13.00% · floor 11.00%.
           </p>
         </div>
-        <div className="font-mono text-[10px] text-slate-500 lg:text-right">
+        <div className="font-mono text-[10px] text-[#A7B1BF] lg:text-right">
           <div className="tabular-nums">
             {summary.tickersAnalyzed} tickers · {data.sessionRange.sectors} sectors
           </div>
@@ -401,19 +401,19 @@ export default function SeasonalityPage() {
       </div>
 
       {/* ---------------------------------------------------- action now */}
-      <section className="overflow-hidden rounded-2xl border border-emerald-500/25 bg-slate-900/40">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-3">
+      <section className="overflow-hidden rounded-2xl border border-[#2E4A40] bg-[#111827]">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A3444] px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-[13px] font-bold tracking-tight text-slate-100">Buy Now</h2>
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+              <h2 className="text-[13px] font-semibold tracking-tight text-[#E9EEF4]">Buy Now</h2>
+              <span className="rounded border border-[#2E4A40] bg-[#10211B] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-emerald-300">
                 BUY ON WEAK DAYS
               </span>
-              <span className="font-mono text-[10px] tabular-nums text-slate-500">
+              <span className="font-mono text-[10px] tabular-nums text-[#A7B1BF]">
                 {actionNow.length}
               </span>
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+            <p className="mt-0.5 text-[11px] leading-snug text-[#A7B1BF]">
               The good months are open, the price is in the lower {MAX_RANGE_PCT}% of its 3-year range, and traded
               value is high enough to enter and exit. Buy on down days.
             </p>
@@ -423,7 +423,7 @@ export default function SeasonalityPage() {
               {activeSectors.map((sector) => (
                 <span
                   key={sector.sector}
-                  className="rounded border border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0.5 text-emerald-300/90"
+                  className="rounded border border-[#2E4A40] bg-transparent px-1.5 py-0.5 text-emerald-300/90"
                   title={sector.rationale}
                 >
                   {sector.sector}
@@ -434,7 +434,7 @@ export default function SeasonalityPage() {
         </header>
 
         {actionNow.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-slate-500">
+          <p className="px-4 py-8 text-center text-xs text-[#A7B1BF]">
             No liquid share is in its good months right now — wait for prices to pull back.
           </p>
         ) : (
@@ -442,7 +442,7 @@ export default function SeasonalityPage() {
             {/* desktop table */}
             <div className="hidden overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] md:block">
               <table className="w-full min-w-[820px] text-left font-mono text-[11px]">
-                <thead className="bg-slate-950/60 text-[9px] uppercase tracking-wide text-slate-500">
+                <thead className="bg-[#0B0F14] text-[9px] uppercase tracking-wide text-[#A7B1BF]">
                   <tr>
                     <th className="px-3 py-2">Ticker</th>
                     <th className="px-3 py-2">Sector</th>
@@ -453,36 +453,36 @@ export default function SeasonalityPage() {
                     <th className="px-3 py-2 font-sans normal-case">Why now</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[#243040]">
                   {actionNow.map((t) => {
                     const w60 = t.accumulationWindowStats.forward60;
                     const w90 = t.accumulationWindowStats.forward90;
                     return (
-                      <tr key={`${t.sector}-${t.ticker}`} className="hover:bg-slate-900/60">
-                        <td className="whitespace-nowrap px-3 py-2 font-bold text-slate-50">
+                      <tr key={`${t.sector}-${t.ticker}`} className="hover:bg-[#182231]">
+                        <td className="whitespace-nowrap px-3 py-2 font-semibold text-[#F2F5F9]">
                           {t.ticker}
-                          <span className="ml-1.5 text-[9px] font-normal text-slate-500">
+                          <span className="ml-1.5 text-[9px] font-normal text-[#A7B1BF]">
                             {rupees(turnoverOf(t))}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-slate-400">{t.sector}</td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-200">
+                        <td className="whitespace-nowrap px-3 py-2 text-[#C2CAD5]">{t.sector}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#E4E9EF]">
                           {t.position.rangePositionPct.toFixed(0)}%
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-200">
+                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#E4E9EF]">
                           {w60.winRatePct.toFixed(0)}%
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-200">
+                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#E4E9EF]">
                           {w90.winRatePct.toFixed(0)}%
                         </td>
                         <td
-                          className={`whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums ${
+                          className={`whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums ${
                             w90.avgPct >= 0 ? "text-emerald-300" : "text-rose-300"
                           }`}
                         >
                           {signed(w90.avgPct, 1)}
                         </td>
-                        <td className="max-w-[22rem] px-3 py-2 font-sans text-[10px] leading-snug text-slate-400">
+                        <td className="max-w-[22rem] px-3 py-2 font-sans text-[10px] leading-snug text-[#C2CAD5]">
                           {sectorByName.get(t.sector)?.rationale ?? t.phaseNote}
                         </td>
                       </tr>
@@ -493,7 +493,7 @@ export default function SeasonalityPage() {
             </div>
 
             {/* mobile: two-line rows, no tall cards */}
-            <ul className="divide-y divide-slate-800/70 md:hidden">
+            <ul className="divide-y divide-[#243040] md:hidden">
               {actionNow.map((t) => {
                 const w60 = t.accumulationWindowStats.forward60;
                 const w90 = t.accumulationWindowStats.forward90;
@@ -501,21 +501,21 @@ export default function SeasonalityPage() {
                   <li key={`${t.sector}-${t.ticker}`} className="px-3 py-2.5">
                     <div className="flex items-baseline justify-between gap-2">
                       <div className="flex min-w-0 items-baseline gap-1.5">
-                        <span className="font-mono text-sm font-bold text-slate-50">{t.ticker}</span>
-                        <span className="truncate font-mono text-[9px] text-slate-500">
+                        <span className="font-mono text-sm font-semibold text-[#F2F5F9]">{t.ticker}</span>
+                        <span className="truncate font-mono text-[9px] text-[#A7B1BF]">
                           {t.sector}
                         </span>
                       </div>
-                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-300">
+                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#D6DDE6]">
                         range pos. {t.position.rangePositionPct.toFixed(0)}%
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums text-slate-400">
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums text-[#C2CAD5]">
                       <span>
-                        60-day win <span className="text-slate-200">{w60.winRatePct.toFixed(0)}%</span>
+                        60-day win <span className="text-[#E4E9EF]">{w60.winRatePct.toFixed(0)}%</span>
                       </span>
                       <span>
-                        90-day win <span className="text-slate-200">{w90.winRatePct.toFixed(0)}%</span>
+                        90-day win <span className="text-[#E4E9EF]">{w90.winRatePct.toFixed(0)}%</span>
                       </span>
                       <span>
                         90-day avg{" "}
@@ -524,7 +524,7 @@ export default function SeasonalityPage() {
                         </span>
                       </span>
                     </div>
-                    <p className="mt-1 line-clamp-2 font-sans text-[10px] leading-snug text-slate-500">
+                    <p className="mt-1 line-clamp-2 font-sans text-[10px] leading-snug text-[#A7B1BF]">
                       {sectorByName.get(t.sector)?.rationale ?? t.phaseNote}
                     </p>
                   </li>
@@ -537,37 +537,37 @@ export default function SeasonalityPage() {
 
       {/* --------------------------------------------------------- guarded */}
       {extendedNow.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-rose-500/25 bg-slate-900/40">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-3">
+        <section className="overflow-hidden rounded-2xl border border-[#4A3030] bg-[#111827]">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A3444] px-4 py-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[13px] font-bold tracking-tight text-slate-100">
+                <h2 className="text-[13px] font-semibold tracking-tight text-[#E9EEF4]">
                   Too High — Wait for a Pullback
                 </h2>
-                <span className="rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-300">
+                <span className="rounded border border-[#4A3030] bg-[#221215] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-rose-300">
                   WAIT FOR A DROP
                 </span>
-                <span className="font-mono text-[10px] tabular-nums text-slate-500">
+                <span className="font-mono text-[10px] tabular-nums text-[#A7B1BF]">
                   {extendedNow.length}
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+              <p className="mt-0.5 text-[11px] leading-snug text-[#A7B1BF]">
                 The good months are open, but the price already ran up and is slowing near its high. Do not buy yet —
                 wait for a pullback. At a 12.00% SBP policy rate, paying a high price is the main risk.
               </p>
             </div>
           </header>
 
-          <ul className="divide-y divide-slate-800/70">
+          <ul className="divide-y divide-[#243040]">
             {extendedNow.slice(0, 8).map((t) => (
               <li key={`${t.sector}-${t.ticker}`} className="px-4 py-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[13px] font-bold text-slate-50">{t.ticker}</span>
-                    <span className="font-mono text-[10px] text-slate-500">{t.sector}</span>
+                    <span className="font-mono text-[13px] font-semibold text-[#F2F5F9]">{t.ticker}</span>
+                    <span className="font-mono text-[10px] text-[#A7B1BF]">{t.sector}</span>
                     {t.bearishDivergence && (
                       <span
-                        className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300"
+                        className="rounded border border-[#4A4128] bg-[#221B0E] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-amber-300"
                         title={t.divergenceNote ?? "Price and volume disagree near the high"}
                       >
                         PRICE AND VOLUME DISAGREE ·{" "}
@@ -575,7 +575,7 @@ export default function SeasonalityPage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-x-3 font-mono text-[10px] tabular-nums text-slate-400">
+                  <div className="flex flex-wrap gap-x-3 font-mono text-[10px] tabular-nums text-[#C2CAD5]">
                     <span>
                       20D{" "}
                       <span className={(t.ret20dPct ?? 0) >= 0 ? "text-rose-300" : "text-emerald-300"}>
@@ -585,13 +585,13 @@ export default function SeasonalityPage() {
                     </span>
                     <span>
                       swing{" "}
-                      <span className="text-slate-200">
+                      <span className="text-[#E4E9EF]">
                         {(t.swingPositionPct ?? 0).toFixed(0)}%
                       </span>
                     </span>
                   </div>
                 </div>
-                <p className="mt-1 text-[10px] leading-snug text-slate-500">
+                <p className="mt-1 text-[10px] leading-snug text-[#A7B1BF]">
                   {t.divergenceNote ??
                     `Up ${(t.ret20dPct ?? 0).toFixed(1)}% in 20 sessions and close to the top of its recent range — do not chase it.`}
                 </p>
@@ -600,7 +600,7 @@ export default function SeasonalityPage() {
           </ul>
 
           {extendedNow.length > 8 && (
-            <p className="border-t border-slate-800/80 px-4 py-2 font-mono text-[10px] text-slate-500">
+            <p className="border-t border-[#2A3444] px-4 py-2 font-mono text-[10px] text-[#A7B1BF]">
               +{extendedNow.length - 8} more — filter the list by TOO HIGH.
             </p>
           )}
@@ -608,18 +608,18 @@ export default function SeasonalityPage() {
       )}
 
       {/* -------------------------------------------------------- upcoming */}
-      <section className="rounded-2xl border border-amber-500/25 bg-slate-900/40">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-3">
+      <section className="rounded-2xl border border-[#4A4128] bg-[#111827]">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A3444] px-4 py-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-[13px] font-bold tracking-tight text-slate-100">
+              <h2 className="text-[13px] font-semibold tracking-tight text-[#E9EEF4]">
                 Exit — Sell Into the Peak Months
               </h2>
               <span className="font-mono text-[10px] tabular-nums text-amber-300">
                 Sell into the peak months below
               </span>
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+            <p className="mt-0.5 text-[11px] leading-snug text-[#A7B1BF]">
               Set alerts on the liquid shares now. Do not buy before the good months open. At a 12.00% SBP rate,
               buying early means the money sits idle for 1–3 months.
             </p>
@@ -627,11 +627,11 @@ export default function SeasonalityPage() {
         </header>
 
         {upcoming.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-slate-500">
+          <p className="px-4 py-8 text-center text-xs text-[#A7B1BF]">
             Every sector is either in its good months now or more than 3 months away.
           </p>
         ) : (
-          <ul className="divide-y divide-slate-800/70">
+          <ul className="divide-y divide-[#243040]">
             {upcoming.map(({ sector, next }) => {
               const monitors = sector.tickers
                 .filter(isLiquid)
@@ -643,10 +643,10 @@ export default function SeasonalityPage() {
                 )
                 .slice(0, 3);
               return (
-                <li key={sector.sector} className="bg-slate-900/40 px-4 py-3">
+                <li key={sector.sector} className="bg-[#111827] px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate font-mono text-[12px] font-bold text-slate-100">
+                      <span className="truncate font-mono text-[12px] font-semibold text-[#E9EEF4]">
                         {sector.sector}
                       </span>
                     </div>
@@ -655,26 +655,26 @@ export default function SeasonalityPage() {
                     </span>
                   </div>
 
-                  <div className="mt-1 font-mono text-[9px] text-slate-500">
+                  <div className="mt-1 font-mono text-[9px] text-[#A7B1BF]">
                     buy months {sector.accumulationMonths.join("·") || "—"} · peak{" "}
                     {sector.peakMonths.join("·") || "—"}
                   </div>
 
-                  <p className="mt-1.5 text-[10px] leading-snug text-slate-400">
+                  <p className="mt-1.5 text-[10px] leading-snug text-[#C2CAD5]">
                     {sector.rationale}
                   </p>
 
                   <div className="mt-2 flex flex-wrap items-center gap-1">
-                    <span className="font-mono text-[9px] uppercase tracking-wide text-slate-600">
+                    <span className="font-mono text-[9px] uppercase tracking-wide text-[#94A0AE]">
                       watch list
                     </span>
                     {monitors.length === 0 ? (
-                      <span className="font-mono text-[10px] text-slate-600">no liquid names</span>
+                      <span className="font-mono text-[10px] text-[#94A0AE]">no liquid names</span>
                     ) : (
                       monitors.map((t) => (
                         <span
                           key={t.ticker}
-                          className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-[9px] text-slate-300"
+                          className="rounded border border-[#334155] bg-[#0B0F14] px-1.5 py-0.5 font-mono text-[9px] text-[#D6DDE6]"
                           title={`range pos. ${t.position.rangePositionPct.toFixed(0)}% · 60-day win ${t.accumulationWindowStats.forward60.winRatePct.toFixed(0)}% · ${rupees(turnoverOf(t))}/day`}
                         >
                           {t.ticker} {t.position.rangePositionPct.toFixed(0)}%
@@ -690,8 +690,8 @@ export default function SeasonalityPage() {
       </section>
 
       {/* --------------------------------------------------------- explorer */}
-      <section className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40">
-        <div className="flex flex-col gap-3 border-b border-slate-800/80 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <section className="overflow-hidden rounded-2xl border border-[#2A3444] bg-[#111827]">
+        <div className="flex flex-col gap-3 border-b border-[#2A3444] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-1">
             {(["ALL", ...STATUSES] as const).map((option) => (
               <button
@@ -699,10 +699,10 @@ export default function SeasonalityPage() {
                 type="button"
                 onClick={() => setStatusFilter(option)}
                 aria-pressed={statusFilter === option}
-                className={`rounded border px-2 py-1 font-mono text-[10px] font-bold transition-colors ${
+                className={`rounded border px-2 py-1 font-mono text-[10px] font-semibold transition-colors ${
                   statusFilter === option
-                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                    : "border-slate-700 bg-slate-950 text-slate-400 hover:bg-slate-900"
+                    ? "border-[#3A5C50] bg-[#10211B] text-emerald-300"
+                    : "border-[#334155] bg-[#0B0F14] text-[#C2CAD5] hover:bg-[#111827]"
                 }`}
               >
                 {option === "ALL" ? "ALL" : shortStatus(option)}
@@ -714,7 +714,7 @@ export default function SeasonalityPage() {
               value={sectorFilter}
               onChange={(event) => setSectorFilter(event.target.value)}
               aria-label="Filter by sector"
-              className="rounded border border-slate-700 bg-slate-950 px-2 py-1.5 font-mono text-[11px] text-slate-200 focus:border-emerald-500/60 focus:outline-none"
+              className="rounded border border-[#334155] bg-[#0B0F14] px-2 py-1.5 font-mono text-[11px] text-[#E4E9EF] focus:border-emerald-500/60 focus:outline-none"
             >
               <option value="ALL">All sectors</option>
               {sectorOptions.map((sector) => (
@@ -729,9 +729,9 @@ export default function SeasonalityPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search ticker…"
               aria-label="Search tickers"
-              className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-emerald-500/60 focus:outline-none sm:w-44"
+              className="w-full rounded border border-[#334155] bg-[#0B0F14] px-2.5 py-1.5 font-mono text-[11px] text-[#E4E9EF] placeholder:text-[#94A0AE] focus:border-emerald-500/60 focus:outline-none sm:w-44"
             />
-            <span className="font-mono text-[10px] tabular-nums text-slate-500">
+            <span className="font-mono text-[10px] tabular-nums text-[#A7B1BF]">
               {tickers.length} rows
             </span>
           </div>
@@ -740,9 +740,9 @@ export default function SeasonalityPage() {
         {/* desktop / tablet table */}
         <div className="hidden overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] md:block">
           <table className="w-full min-w-[880px] text-left font-mono text-[11px]">
-            <thead className="bg-slate-950/80 text-[9px] uppercase tracking-wide text-slate-500">
+            <thead className="bg-[#0B0F14] text-[9px] uppercase tracking-wide text-[#A7B1BF]">
               <tr>
-                <th className="sticky left-0 z-10 bg-slate-950 px-3 py-2">Ticker</th>
+                <th className="sticky left-0 z-10 bg-[#0B0F14] px-3 py-2">Ticker</th>
                 <th className="px-3 py-2">Sector</th>
                 <th className="px-3 py-2">Action</th>
                 <th className="px-3 py-2 text-right">Range pos.</th>
@@ -753,49 +753,49 @@ export default function SeasonalityPage() {
                 <th className="px-3 py-2 text-right">Close</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-[#243040]">
               {pageRows.map((t) => {
                 const w60 = t.accumulationWindowStats.forward60;
                 const w90 = t.accumulationWindowStats.forward90;
                 const action = playAction(t);
                 return (
-                  <tr key={`${t.sector}-${t.ticker}`} className="hover:bg-slate-900/60">
-                    <td className="sticky left-0 z-10 whitespace-nowrap bg-slate-900/95 px-3 py-2 font-bold text-slate-50 backdrop-blur">
+                  <tr key={`${t.sector}-${t.ticker}`} className="hover:bg-[#182231]">
+                    <td className="sticky left-0 z-10 whitespace-nowrap bg-[#131A24] px-3 py-2 font-semibold text-[#F2F5F9] backdrop-blur">
                       {t.ticker}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-slate-400">{t.sector}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-[#C2CAD5]">{t.sector}</td>
                     <td className="whitespace-nowrap px-3 py-2">
                       <span
-                        className={`inline-block rounded border px-1.5 py-0.5 text-[9px] font-bold ${ACTION_TONE[action]}`}
+                        className={`inline-block rounded border px-1.5 py-0.5 text-[9px] font-semibold ${ACTION_TONE[action]}`}
                         title={t.phaseNote}
                       >
                         {action}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-300">
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#D6DDE6]">
                       {t.position.rangePositionPct.toFixed(0)}%
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-200">
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#E4E9EF]">
                       {w60.winRatePct.toFixed(0)}%
                     </td>
                     <td
-                      className={`whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums ${
+                      className={`whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums ${
                         w60.medianPct >= 0 ? "text-emerald-300" : "text-rose-300"
                       }`}
                     >
                       {signed(w60.medianPct, 1)}
                     </td>
                     <td
-                      className={`whitespace-nowrap px-3 py-2 text-right font-bold tabular-nums ${
+                      className={`whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums ${
                         w90.avgPct >= 0 ? "text-emerald-300" : "text-rose-300"
                       }`}
                     >
                       {signed(w90.avgPct, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-400">
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#C2CAD5]">
                       {rupees(turnoverOf(t))}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-slate-400">
+                    <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#C2CAD5]">
                       {t.lastClose.toFixed(2)}
                     </td>
                   </tr>
@@ -803,7 +803,7 @@ export default function SeasonalityPage() {
               })}
               {pageRows.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-3 py-8 text-center text-slate-500">
+                  <td colSpan={9} className="px-3 py-8 text-center text-[#A7B1BF]">
                     No tickers match this filter.
                   </td>
                 </tr>
@@ -813,7 +813,7 @@ export default function SeasonalityPage() {
         </div>
 
         {/* mobile compact rows */}
-        <ul className="divide-y divide-slate-800/70 md:hidden">
+        <ul className="divide-y divide-[#243040] md:hidden">
           {pageRows.map((t) => {
             const w60 = t.accumulationWindowStats.forward60;
             const w90 = t.accumulationWindowStats.forward90;
@@ -822,21 +822,21 @@ export default function SeasonalityPage() {
               <li key={`${t.sector}-${t.ticker}`} className="px-3 py-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="flex min-w-0 items-baseline gap-1.5">
-                    <span className="font-mono text-[13px] font-bold text-slate-50">{t.ticker}</span>
-                    <span className="truncate font-mono text-[9px] text-slate-500">{t.sector}</span>
+                    <span className="font-mono text-[13px] font-semibold text-[#F2F5F9]">{t.ticker}</span>
+                    <span className="truncate font-mono text-[9px] text-[#A7B1BF]">{t.sector}</span>
                   </div>
                   <span
-                    className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[8px] font-bold ${ACTION_TONE[action]}`}
+                    className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[8px] font-semibold ${ACTION_TONE[action]}`}
                   >
                     {action}
                   </span>
                 </div>
-                <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[10px] tabular-nums text-slate-400">
+                <div className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-[10px] tabular-nums text-[#C2CAD5]">
                   <span>
-                    range pos. <span className="text-slate-200">{t.position.rangePositionPct.toFixed(0)}%</span>
+                    range pos. <span className="text-[#E4E9EF]">{t.position.rangePositionPct.toFixed(0)}%</span>
                   </span>
                   <span>
-                    60-day win <span className="text-slate-200">{w60.winRatePct.toFixed(0)}%</span>
+                    60-day win <span className="text-[#E4E9EF]">{w60.winRatePct.toFixed(0)}%</span>
                   </span>
                   <span>
                     90-day avg{" "}
@@ -849,21 +849,21 @@ export default function SeasonalityPage() {
             );
           })}
           {pageRows.length === 0 && (
-            <li className="px-3 py-8 text-center text-xs text-slate-500">
+            <li className="px-3 py-8 text-center text-xs text-[#A7B1BF]">
               No tickers match this filter.
             </li>
           )}
         </ul>
 
         {/* pagination */}
-        <div className="flex flex-col gap-2 border-t border-slate-800/80 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[10px] leading-snug text-slate-500">{meta.method}</p>
-          <div className="flex items-center gap-2 font-mono text-[10px] tabular-nums text-slate-400">
+        <div className="flex flex-col gap-2 border-t border-[#2A3444] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[10px] leading-snug text-[#A7B1BF]">{meta.method}</p>
+          <div className="flex items-center gap-2 font-mono text-[10px] tabular-nums text-[#C2CAD5]">
             <button
               type="button"
               onClick={() => setPage(Math.max(1, currentPage - 1))}
               disabled={currentPage <= 1}
-              className="rounded border border-slate-700 bg-slate-950 px-2 py-1 font-bold text-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded border border-[#334155] bg-[#0B0F14] px-2 py-1 font-semibold text-[#D6DDE6] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Prev
             </button>
@@ -874,7 +874,7 @@ export default function SeasonalityPage() {
               type="button"
               onClick={() => setPage(Math.min(pageCount, currentPage + 1))}
               disabled={currentPage >= pageCount}
-              className="rounded border border-slate-700 bg-slate-950 px-2 py-1 font-bold text-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded border border-[#334155] bg-[#0B0F14] px-2 py-1 font-semibold text-[#D6DDE6] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next
             </button>

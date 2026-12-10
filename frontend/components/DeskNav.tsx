@@ -24,18 +24,18 @@ export default function DeskNav({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={active ? "page" : undefined}
             className={`block rounded-lg border px-3 py-2 transition-colors ${
               active
-                ? "border-emerald-500/30 bg-emerald-500/10"
-                : "border-transparent hover:bg-slate-900/80"
+                ? "border-emerald-500/40 bg-[#10211B]"
+                : "border-transparent hover:bg-[#161F2B]"
             }`}
           >
             <span
               className={`block text-[13px] font-semibold tracking-tight ${
-                active ? "text-emerald-300" : "text-slate-300"
+                active ? "text-emerald-300" : "text-[#D6DDE6]"
               }`}
             >
               {link.label}
             </span>
-            <span className={`block text-[10px] ${active ? "text-emerald-500/80" : "text-slate-500"}`}>
+            <span className={`block text-[10px] ${active ? "text-emerald-300/90" : "text-[#A7B1BF]"}`}>
               {link.hint}
             </span>
           </Link>
