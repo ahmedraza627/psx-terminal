@@ -176,21 +176,21 @@ const setupMeta = (setup: InstitutionalSetup) => {
 
 /* ---------- restrained institutional palette ---------- */
 
-const INK = "text-[#F2F5F9]";
-const BODY = "text-[#C2CAD5]";
-const MUTED = "text-[#A7B1BF]";
-const DIM = "text-[#8B96A5]";
-const HAIR = "border-[#2A3444]";
-const PANEL = "border border-[#2A3444] bg-[#111827]";
-const UP = "text-[#5CC49E]";
-const DOWN = "text-[#E08C86]";
-const WARN = "text-[#D8B87A]";
+const INK = "psx-ink";
+const BODY = "psx-body";
+const MUTED = "psx-muted";
+const DIM = "psx-dim";
+const HAIR = "psx-hair";
+const PANEL = "border psx-hair psx-surface";
+const UP = "psx-up";
+const DOWN = "psx-down";
+const WARN = "psx-warn";
 
 const REGIME_DOT: Record<string, string> = {
-  TRENDING: "bg-[#5CC49E]",
-  CHOPPY: "bg-[#D8B87A]",
-  STRESS: "bg-[#E08C86]",
-  UNKNOWN: "bg-[#5B6778]",
+  TRENDING: "psx-dot-up",
+  CHOPPY: "psx-dot-warn",
+  STRESS: "psx-dot-down",
+  UNKNOWN: "psx-dot-off",
 };
 
 function Field({
@@ -206,12 +206,12 @@ function Field({
 }) {
   return (
     <div className="min-w-0">
-      <div className={`font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>{label}</div>
-      <div className={`mt-0.5 truncate font-mono text-[12px] font-medium tabular-nums ${tone ?? INK}`}>
+      <div className={`font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>{label}</div>
+      <div className={`mt-0.5 truncate font-mono text-[14px] font-medium tabular-nums ${tone ?? INK}`}>
         {value}
       </div>
       {sub ? (
-        <div className={`mt-0.5 truncate font-mono text-[10px] tabular-nums ${DIM}`}>{sub}</div>
+        <div className={`mt-0.5 truncate font-mono text-[13px] tabular-nums ${DIM}`}>{sub}</div>
       ) : null}
     </div>
   );
@@ -232,11 +232,11 @@ function Kpi({
 }) {
   return (
     <div className={`min-w-0 px-3.5 py-3 ${className ?? ""}`}>
-      <div className={`font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>{label}</div>
-      <div className={`mt-1 font-mono text-[17px] font-semibold leading-none tabular-nums ${tone ?? INK}`}>
+      <div className={`font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>{label}</div>
+      <div className={`mt-1 font-mono text-[20px] font-semibold leading-none tabular-nums ${tone ?? INK}`}>
         {value}
       </div>
-      <div className={`mt-1.5 truncate font-mono text-[10px] tabular-nums ${DIM}`}>{sub}</div>
+      <div className={`mt-1.5 truncate font-mono text-[13px] tabular-nums ${DIM}`}>{sub}</div>
     </div>
   );
 }
@@ -253,11 +253,11 @@ function Confluence({ confluence }: { confluence: InstitutionalSetup["confluence
         {confluence.layers.map((layer) => (
           <span
             key={layer.key}
-            className={`h-2.5 w-[5px] ${layer.met ? "bg-[#5CC49E]" : "bg-[#333F4F]"}`}
+            className={`h-2.5 w-[5px] ${layer.met ? "psx-dot-up" : "psx-dot-off"}`}
           />
         ))}
       </span>
-      <span className={`font-mono text-[11px] tabular-nums ${tone}`}>
+      <span className={`font-mono text-[14px] tabular-nums ${tone}`}>
         {confluence.score}
         <span className={DIM}>/{confluence.max}</span>
       </span>
@@ -268,8 +268,8 @@ function Confluence({ confluence }: { confluence: InstitutionalSetup["confluence
 function BoardHeading({ title, note }: { title: string; note: string }) {
   return (
     <header className={`flex flex-wrap items-baseline justify-between gap-2 border-b px-3.5 py-2.5 sm:px-4 ${HAIR}`}>
-      <h2 className={`font-mono text-[10px] font-semibold uppercase tracking-[0.18em] ${MUTED}`}>{title}</h2>
-      <span className={`font-mono text-[10px] tabular-nums ${DIM}`}>{note}</span>
+      <h2 className={`font-mono text-[12px] font-semibold uppercase tracking-[0.18em] ${MUTED}`}>{title}</h2>
+      <span className={`font-mono text-[13px] tabular-nums ${DIM}`}>{note}</span>
     </header>
   );
 }
@@ -307,18 +307,18 @@ export default function DailyDeskPage() {
     <div className="space-y-4">
       <header className={`flex flex-wrap items-end justify-between gap-3 border-b pb-3 ${HAIR}`}>
         <div className="min-w-0">
-          <div className={`font-mono text-[9px] uppercase tracking-[0.22em] ${DIM}`}>
+          <div className={`font-mono text-[12px] uppercase tracking-[0.22em] ${DIM}`}>
             PSX · Daily Trade Desk
           </div>
-          <h1 className={`mt-1 text-[21px] font-semibold leading-tight tracking-tight ${INK}`}>
+          <h1 className={`mt-1 text-[24px] font-semibold leading-tight tracking-tight ${INK}`}>
             Today&apos;s Trade Desk
           </h1>
         </div>
-        <div className={`flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-[11px] tabular-nums ${MUTED}`}>
+        <div className={`flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-[14px] tabular-nums ${MUTED}`}>
           <span className="uppercase tracking-[0.14em]">
             Session <span className={`ml-1 ${INK}`}>{latest?.sessionDate ?? "—"}</span>
           </span>
-          <span className="hidden h-3 w-px bg-[#333F4F] sm:block" />
+          <span className="hidden h-3 w-px psx-dot-off sm:block" />
           <span className="uppercase tracking-[0.14em]">
             Closing prices{" "}
             <span className={`ml-1 ${sessionFresh ? UP : WARN}`}>
@@ -329,21 +329,21 @@ export default function DailyDeskPage() {
       </header>
 
       {!latest && (
-        <div className={`${PANEL} px-4 py-3 text-[12px] ${BODY}`}>
+        <div className={`${PANEL} px-4 py-3 text-[14px] ${BODY}`}>
           No data file yet — run{" "}
-          <code className="font-mono text-[11px] text-[#D8B87A]">python backend/scripts/process_daily_tape.py</code>.
+          <code className="font-mono text-[14px] psx-warn">python backend/scripts/process_daily_tape.py</code>.
         </div>
       )}
 
       {/* Posture */}
       <section className={`${PANEL} overflow-hidden`}>
         <BoardHeading title="Market and interest rate" note={`SBP floor 11.00% · ceiling 13.00%`} />
-        <div className="grid grid-cols-2 divide-[#2A3444] sm:divide-x">
+        <div className="grid grid-cols-2 psx-divide sm:divide-x">
           <Kpi
             label="SBP policy rate"
             value={`${pct(sbpRate, 2)}%`}
             sub="Overnight target"
-            className={`border-b border-[#2A3444] sm:border-b-0 ${HAIR}`}
+            className={`border-b psx-hair sm:border-b-0 ${HAIR}`}
           />
           <Kpi
             label="KSE-100"
@@ -354,23 +354,23 @@ export default function DailyDeskPage() {
                 : `${signedPct(kse.changePct, 2)} on the session`
             }
             tone={kse?.close === null || kse?.close === undefined ? MUTED : kseUp ? UP : DOWN}
-            className="border-l border-[#2A3444]"
+            className="border-l psx-hair"
           />
         </div>
 
         <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t px-3.5 py-2.5 sm:px-4 ${HAIR}`}>
           <span className="inline-flex items-center gap-1.5">
             <span className={`h-1.5 w-1.5 rounded-full ${REGIME_DOT[regime] ?? REGIME_DOT.UNKNOWN}`} />
-            <span className={`font-mono text-[10px] font-semibold uppercase tracking-[0.16em] ${INK}`}>
+            <span className={`font-mono text-[12px] font-semibold uppercase tracking-[0.16em] ${INK}`}>
               {plain(regime)}
             </span>
           </span>
           {regimeStale && (
-            <span className={`font-mono text-[9px] uppercase tracking-[0.14em] ${WARN}`}>
+            <span className={`font-mono text-[12px] uppercase tracking-[0.14em] ${WARN}`}>
               as of {regimeAsOf} · stale
             </span>
           )}
-          <p className={`min-w-0 text-[11px] leading-relaxed ${BODY}`}>
+          <p className={`min-w-0 text-[14px] leading-relaxed ${BODY}`}>
             {alpha
               ? `${regimeStale ? `Archived ${regimeAsOf} read: ` : ""}${plainProse(alpha.marketRegime.posture)}`
               : "Market read not available for this session."}
@@ -378,7 +378,7 @@ export default function DailyDeskPage() {
         </div>
 
         {inputs ? (
-          <div className={`border-t px-3.5 py-2 sm:px-4 font-mono text-[10px] leading-relaxed tabular-nums ${HAIR} ${DIM}`}>
+          <div className={`border-t px-3.5 py-2 sm:px-4 font-mono text-[15px] leading-relaxed tabular-nums ${HAIR} ${DIM}`}>
             {inputs}
           </div>
         ) : null}
@@ -391,25 +391,25 @@ export default function DailyDeskPage() {
           note={`${setups.length} shown · needs ${desk?.minConfluence ?? 3} of 6 checks`}
         />
         {setups.length === 0 ? (
-          <p className={`px-4 py-7 text-center text-[11px] ${DIM}`}>
+          <p className={`px-4 py-7 text-center text-[14px] ${DIM}`}>
             No share passes enough checks this session.
           </p>
         ) : (
-          <div className="divide-y divide-[#243040]">
+          <div className="divide-y psx-divide">
             {setups.map((setup) => (
               <article key={`${setup.strategy}-${setup.ticker}`} className="px-3.5 py-3 sm:px-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                    <span className={`font-mono text-[13px] font-semibold tracking-wide ${INK}`}>{setup.ticker}</span>
-                    <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${DIM}`}>{setup.sector}</span>
-                    <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${MUTED}`}>
+                    <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>{setup.ticker}</span>
+                    <span className={`font-mono text-[12px] uppercase tracking-[0.12em] ${DIM}`}>{setup.sector}</span>
+                    <span className={`font-mono text-[12px] uppercase tracking-[0.16em] ${MUTED}`}>
                       {plain(setup.strategy)}
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-4 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-baseline gap-4 font-mono text-[14px] tabular-nums">
                     <Confluence confluence={setup.confluence} />
-                    <span className={`text-[13px] font-semibold ${INK}`}>
-                      <span className={`mr-1 text-[9px] uppercase tracking-[0.14em] ${DIM}`}>PKR</span>
+                    <span className={`text-[15px] font-semibold ${INK}`}>
+                      <span className={`mr-1 text-[12px] uppercase tracking-[0.14em] ${DIM}`}>PKR</span>
                       {money(setup.close)}
                     </span>
                   </div>
@@ -444,15 +444,15 @@ export default function DailyDeskPage() {
                 </div>
 
                 <div className={`mt-2.5 space-y-1 border-t pt-2 ${HAIR}`}>
-                  <p className={`text-[11px] leading-relaxed ${BODY}`}>
-                    <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>
+                  <p className={`text-[14px] leading-relaxed ${BODY}`}>
+                    <span className={`mr-1.5 font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>
                       Why now
                     </span>
                     {plainProse(setup.trigger)}
                   </p>
                   {setup.ignition ? (
-                    <p className={`text-[11px] leading-relaxed ${MUTED}`}>
-                      <span className={`mr-1.5 font-mono text-[9px] uppercase tracking-[0.16em] ${DIM}`}>
+                    <p className={`text-[14px] leading-relaxed ${MUTED}`}>
+                      <span className={`mr-1.5 font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>
                         Buy signal
                       </span>
                       {plainProse(setup.ignition)}
@@ -460,9 +460,9 @@ export default function DailyDeskPage() {
                   ) : null}
                 </div>
 
-                <div className={`mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] tabular-nums ${DIM}`}>
+                <div className={`mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[15px] tabular-nums ${DIM}`}>
                   <span>{setupMeta(setup)}</span>
-                  <span className="text-[#9AA5B3]">{seasonalityLine(setup.seasonality)}</span>
+                  <span className="psx-dim">{seasonalityLine(setup.seasonality)}</span>
                   <span>score {setup.score}</span>
                 </div>
               </article>
@@ -475,26 +475,26 @@ export default function DailyDeskPage() {
       <section className={`${PANEL} overflow-hidden`}>
         <BoardHeading title="Avoid Board · Risk Flags" note={`${alerts.length} shown · closes from the tape`} />
         {alerts.length === 0 ? (
-          <p className={`px-4 py-7 text-center text-[11px] ${DIM}`}>
+          <p className={`px-4 py-7 text-center text-[14px] ${DIM}`}>
             No risk flag is stored for this session.
           </p>
         ) : (
-          <div className="divide-y divide-[#243040]">
+          <div className="divide-y psx-divide">
             {alerts.map((alert) => (
               <article key={`${alert.alert}-${alert.ticker}`} className="px-3.5 py-3 sm:px-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                    <span className={`font-mono text-[13px] font-semibold tracking-wide ${INK}`}>{alert.ticker}</span>
-                    <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${DIM}`}>{alert.sector}</span>
-                    <span className={`font-mono text-[9px] uppercase tracking-[0.16em] ${MUTED}`}>
+                    <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>{alert.ticker}</span>
+                    <span className={`font-mono text-[12px] uppercase tracking-[0.12em] ${DIM}`}>{alert.sector}</span>
+                    <span className={`font-mono text-[12px] uppercase tracking-[0.16em] ${MUTED}`}>
                       {plain(alert.alert)}
                     </span>
                   </div>
-                  <span className={`font-mono text-[13px] font-semibold tabular-nums ${DOWN}`}>
+                  <span className={`font-mono text-[15px] font-semibold tabular-nums ${DOWN}`}>
                     {alert.floatTurnoverPct !== undefined && alert.floatTurnoverPct !== null
                       ? `${pct(alert.floatTurnoverPct, 1)}%`
                       : `PKR ${pkrM(alert.instNetPkr)}`}
-                    <span className={`ml-1 text-[9px] uppercase tracking-[0.14em] ${DIM}`}>of shares traded</span>
+                    <span className={`ml-1 text-[12px] uppercase tracking-[0.14em] ${DIM}`}>of shares traded</span>
                   </span>
                 </div>
 
@@ -523,17 +523,17 @@ export default function DailyDeskPage() {
                   <Field label="Risk score" value={String(alert.score)} sub="flag weight" />
                 </div>
 
-                <p className={`mt-2.5 border-t pt-2 text-[11px] leading-relaxed ${HAIR} ${BODY}`}>
+                <p className={`mt-2.5 border-t pt-2 text-[14px] leading-relaxed ${HAIR} ${BODY}`}>
                   {plainProse(alert.detail)}
                 </p>
-                <div className={`mt-1.5 font-mono text-[10px] tabular-nums ${DIM}`}>
+                <div className={`mt-1.5 font-mono text-[15px] tabular-nums ${DIM}`}>
                   {seasonalityLine(alert.seasonality)}
                 </div>
               </article>
             ))}
           </div>
         )}
-        <p className={`border-t px-3.5 py-2 text-[10px] leading-snug sm:px-4 ${HAIR} ${DIM}`}>
+        <p className={`border-t px-3.5 py-2 text-[15px] leading-snug sm:px-4 ${HAIR} ${DIM}`}>
           Flags use today&apos;s prices only: big players keep selling, one day trades more than 15% of the free
           shares, small buyers chase a big run, a rights issue is priced above its fair value, 30 sessions pass
           with no progress, or a share prints no volume.

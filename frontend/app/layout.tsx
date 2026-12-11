@@ -8,14 +8,23 @@ export const metadata: Metadata = {
     "Today's PSX buy and avoid calls, the seasonal playbook behind them, and the audited performance history.",
 };
 
+/**
+ * Runs before the first paint: reads the saved choice and stamps
+ * data-theme, so a dark-theme user never sees a light flash.
+ */
+const THEME_INIT = `(function(){try{var stored=localStorage.getItem("psx-theme");document.documentElement.setAttribute("data-theme",stored==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#060A11] text-slate-200 antialiased">
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+      </head>
+      <body className="min-h-screen antialiased">
         <DeskShell>{children}</DeskShell>
       </body>
     </html>

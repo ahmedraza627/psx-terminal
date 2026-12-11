@@ -3,30 +3,80 @@
 @tailwind utilities;
 
 /*
- * Desk palette. The base stays charcoal, but every foreground is lifted so
- * numbers, labels and borders read clearly on a normal screen.
+ * PSX Desk theme tokens.
+ *
+ * Two themes share one set of semantic names, so every component reads the
+ * same token and flips with <html data-theme="light|dark">.
+ *
+ * light = Warm Daylight Paper (default)
+ * dark  = High-Contrast Institutional Dark
  */
-:root {
-  --psx-base: #0b0f14;
+:root,
+html[data-theme="light"] {
+  --psx-page: #f8f7f4;
+  --psx-surface: #ffffff;
+  --psx-sunken: #f1f0ec;
+  --psx-raised: #f6f5f1;
+  --psx-ink: #14181f;
+  --psx-body: #3d4654;
+  --psx-muted: #4e5866;
+  --psx-dim: #5c6675;
+  --psx-hair: #d6dce5;
+  --psx-hair-soft: #e3e7ed;
+  --psx-hair-strong: #9aa6b6;
+  --psx-up: #0f764a;
+  --psx-down: #b42318;
+  --psx-warn: #9a5b13;
+  --psx-up-soft: #e7f3ec;
+  --psx-down-soft: #fbebe8;
+  --psx-warn-soft: #f9f0e0;
+  --psx-hover: #f1f4f8;
+  --psx-active: #e4eaf2;
+  --psx-off: #97a1b0;
+  --psx-up-edge: #b7d9c8;
+  --psx-down-edge: #efc9c3;
+  --psx-warn-edge: #e6d3b4;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --psx-page: #0b0f14;
   --psx-surface: #111827;
+  --psx-sunken: #0a0e13;
+  --psx-raised: #172131;
   --psx-ink: #f2f5f9;
   --psx-body: #c2cad5;
   --psx-muted: #a7b1bf;
-  --psx-dim: #8b96a5;
+  --psx-dim: #98a3b2;
   --psx-hair: #2a3444;
+  --psx-hair-soft: #243040;
+  --psx-hair-strong: #5b6778;
   --psx-up: #5cc49e;
   --psx-down: #e08c86;
   --psx-warn: #d8b87a;
-}
-
-html {
+  --psx-up-soft: #10211b;
+  --psx-down-soft: #221215;
+  --psx-warn-soft: #221b0e;
+  --psx-hover: #161f2b;
+  --psx-active: #22303f;
+  --psx-off: #5b6778;
+  --psx-up-edge: #2e4a40;
+  --psx-down-edge: #4a3030;
+  --psx-warn-edge: #4a4128;
   color-scheme: dark;
 }
 
+html {
+  background-color: var(--psx-page);
+}
+
 body {
-  background-color: var(--psx-base);
+  background-color: var(--psx-page);
   color: var(--psx-ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
   letter-spacing: -0.006em;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -40,7 +90,10 @@ table {
 }
 
 /* Hierarchy comes from size and colour, not weight everywhere. */
-h1, h2, h3, h4 {
+h1,
+h2,
+h3,
+h4 {
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--psx-ink);
@@ -51,6 +104,7 @@ input,
 select,
 textarea {
   color: var(--psx-ink);
+  background-color: var(--psx-sunken);
 }
 
 ::placeholder {
@@ -58,16 +112,20 @@ textarea {
   opacity: 1;
 }
 
-/* Custom selection matching theme */
+option {
+  background-color: var(--psx-surface);
+  color: var(--psx-ink);
+}
+
 ::selection {
-  background-color: #14532d;
-  color: #d1fae5;
+  background-color: var(--psx-active);
+  color: var(--psx-ink);
 }
 
 /* Slim scrollbars so wide data tables do not eat the viewport */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a4759 transparent;
+  scrollbar-color: var(--psx-hair-strong) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -76,10 +134,116 @@ textarea {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #3a4759;
+  background-color: var(--psx-hair-strong);
   border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-track {
   background-color: transparent;
+}
+
+/* ------------------------------------------------------------------ *
+ * Semantic surfaces, ink and accents. Unlayered on purpose: these
+ * always win over a same-specificity Tailwind utility.
+ * ------------------------------------------------------------------ */
+
+.psx-page {
+  background-color: var(--psx-page);
+}
+.psx-surface {
+  background-color: var(--psx-surface);
+}
+.psx-sunken {
+  background-color: var(--psx-sunken);
+}
+.psx-raised {
+  background-color: var(--psx-raised);
+}
+.psx-active {
+  background-color: var(--psx-active);
+}
+.psx-hover {
+  background-color: var(--psx-hover);
+}
+.psx-up-soft {
+  background-color: var(--psx-up-soft);
+}
+.psx-down-soft {
+  background-color: var(--psx-down-soft);
+}
+.psx-warn-soft {
+  background-color: var(--psx-warn-soft);
+}
+
+.psx-ink {
+  color: var(--psx-ink);
+}
+.psx-body {
+  color: var(--psx-body);
+}
+.psx-muted {
+  color: var(--psx-muted);
+}
+.psx-dim {
+  color: var(--psx-dim);
+}
+.psx-up {
+  color: var(--psx-up);
+}
+.psx-down {
+  color: var(--psx-down);
+}
+.psx-warn {
+  color: var(--psx-warn);
+}
+
+.psx-dot-up {
+  background-color: var(--psx-up);
+}
+.psx-dot-down {
+  background-color: var(--psx-down);
+}
+.psx-dot-warn {
+  background-color: var(--psx-warn);
+}
+.psx-dot-off {
+  background-color: var(--psx-off);
+}
+
+.psx-hair {
+  border-color: var(--psx-hair);
+}
+.psx-hair-soft {
+  border-color: var(--psx-hair-soft);
+}
+.psx-hair-strong {
+  border-color: var(--psx-hair-strong);
+}
+.psx-edge-up {
+  border-color: var(--psx-up-edge);
+}
+.psx-edge-down {
+  border-color: var(--psx-down-edge);
+}
+.psx-edge-warn {
+  border-color: var(--psx-warn-edge);
+}
+
+.psx-divide > * + * {
+  border-color: var(--psx-hair-soft);
+}
+
+.psx-row:hover {
+  background-color: var(--psx-hover);
+}
+.psx-hover-ink:hover {
+  color: var(--psx-ink);
+}
+.psx-focus:focus {
+  border-color: var(--psx-hair-strong);
+  outline: none;
+}
+.psx-placeholder::placeholder {
+  color: var(--psx-dim);
+  opacity: 1;
 }
