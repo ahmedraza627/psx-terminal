@@ -314,25 +314,25 @@ export default function HistoryPage() {
         </div>
 
         <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-          <table className="w-full min-w-[1240px] text-left font-mono text-[14px]">
+          <table className="psx-table-rows w-full min-w-[1240px] text-left font-mono text-[14px]">
             <thead
               className={`sticky top-0 z-10 border-b psx-sunken text-[12px] uppercase tracking-[0.14em] psx-dim ${HAIR}`}
             >
               <tr>
-                <th className="px-2.5 py-2 font-medium">Date</th>
-                <th className="px-2.5 py-2 font-medium">Ticker</th>
-                <th className="px-2.5 py-2 font-medium">Call</th>
-                <th className="px-2.5 py-2 text-right font-medium">Entry</th>
-                <th className="px-2.5 py-2 text-right font-medium">Stop</th>
-                <th className="px-2.5 py-2 text-right font-medium">Target</th>
-                <th className="px-2.5 py-2 text-right font-medium">Exit</th>
-                <th className="px-2.5 py-2 text-right font-medium">Last price</th>
-                <th className="px-2.5 py-2 text-right font-medium">Return</th>
-                <th className="px-2.5 py-2 text-right font-medium">Best</th>
-                <th className="px-2.5 py-2 text-right font-medium">Worst</th>
-                <th className="px-2.5 py-2 text-right font-medium">Sessions</th>
-                <th className="px-2.5 py-2 font-medium">Result</th>
-                <th className="px-2.5 py-2 font-sans font-medium">Why</th>
+                <th className="px-3 py-2.5 font-medium">Date</th>
+                <th className="px-3 py-2.5 font-medium">Ticker</th>
+                <th className="px-3 py-2.5 font-medium">Call</th>
+                <th className="px-3 py-2.5 text-right font-medium">Entry</th>
+                <th className="px-3 py-2.5 text-right font-medium">Stop</th>
+                <th className="px-3 py-2.5 text-right font-medium">Target</th>
+                <th className="px-3 py-2.5 text-right font-medium">Exit</th>
+                <th className="px-3 py-2.5 text-right font-medium">Last price</th>
+                <th className="px-3 py-2.5 text-right font-medium">Return</th>
+                <th className="px-3 py-2.5 text-right font-medium">Best</th>
+                <th className="px-3 py-2.5 text-right font-medium">Worst</th>
+                <th className="px-3 py-2.5 text-right font-medium">Sessions</th>
+                <th className="px-3 py-2.5 font-medium">Result</th>
+                <th className="px-3 py-2.5 font-sans font-medium">Why</th>
               </tr>
             </thead>
             <tbody>
@@ -343,57 +343,57 @@ export default function HistoryPage() {
                 return (
                   <tr
                     key={`${entry.date}-${entry.ticker}-${entry.call}-${index}`}
-                    className="border-b psx-hair-soft transition-colors last:border-b-0 psx-row"
+                    className="psx-stock-row transition-colors psx-row"
                   >
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-[15px] tabular-nums ${MUTED}`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-[15px] tabular-nums ${MUTED}`}>
                       {entry.date}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-[14px] font-semibold tracking-wide ${INK}`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-[14px] font-semibold tracking-wide ${INK}`}>
                       {entry.ticker}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-[15px] font-semibold tracking-[0.1em] ${
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-[15px] font-semibold tracking-[0.1em] ${
                       entry.call === "BUY" ? UP : DOWN
                     }`}>
                       {entry.call}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-right tabular-nums psx-ink`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums psx-ink`}>
                       {num(entryPrice(entry))}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-right tabular-nums psx-down`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums psx-down`}>
                       {num(entry.stop)}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-right tabular-nums psx-up`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums psx-up`}>
                       {num(entry.target)}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-right tabular-nums ${MUTED}`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${MUTED}`}>
                       {num(entry.exitPrice)}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-right font-semibold tabular-nums ${INK}`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${INK}`}>
                       {num(mark)}
                     </td>
                     <td
-                      className={`whitespace-nowrap px-2.5 py-2 text-right font-semibold tabular-nums ${
+                      className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${
                         ret >= 0 ? UP : DOWN
                       }`}
                     >
                       {signed(ret, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums psx-up">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums psx-up">
                       {signed(entry.maxGainPct, 1)}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums psx-down">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums psx-down">
                       {signed(entry.maxDrawdownPct, 1)}
                     </td>
-                    <td className={`whitespace-nowrap px-2.5 py-2 text-right tabular-nums ${MUTED}`}>
+                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${MUTED}`}>
                       {entry.sessionsElapsed ?? "–"}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-2">
+                    <td className="whitespace-nowrap px-3 py-2.5">
                       <span className="inline-flex items-baseline gap-1.5">
                         <span className={`h-1 w-1 shrink-0 translate-y-[-1px] rounded-full ${tone.dot}`} />
                         <span className={`text-[15px] ${tone.text}`}>{plain(entry.status)}</span>
                       </span>
                     </td>
-                    <td className="max-w-[19rem] px-2.5 py-2 font-sans" title={entry.notes}>
+                    <td className="max-w-[19rem] px-3 py-2.5 font-sans" title={entry.notes}>
                       <span className={`block truncate text-[15px] font-medium ${MUTED}`}>
                         {plain(entry.label ?? entry.call)}
                       </span>
@@ -415,7 +415,7 @@ export default function HistoryPage() {
           </table>
         </div>
 
-        <div className={`flex flex-wrap items-center justify-between gap-2 border-t px-2.5 py-2 font-mono text-[15px] tabular-nums ${HAIR} ${DIM}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2.5 font-mono text-[15px] tabular-nums ${HAIR} ${DIM}`}>
           <span>
             {stats.buyWins} hit target · {stats.buyLosses} stopped or timed out · {stats.avoidConfirmed} avoids
             were right · {stats.open} still open

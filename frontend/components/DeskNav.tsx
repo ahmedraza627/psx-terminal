@@ -44,7 +44,7 @@ export default function DeskNav({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={`block rounded-lg border px-3 py-2.5 transition-colors ${
-              active ? "psx-edge-up psx-up-soft" : "border-transparent psx-row"
+              active ? "psx-edge-up psx-up-soft" : "psx-hair-soft psx-row"
             }`}
           >
             <span
@@ -61,14 +61,14 @@ export default function DeskNav({ onNavigate }: { onNavigate?: () => void }) {
         );
       })}
 
-      <div className="mt-5 border-t psx-hair px-1 pt-3">
+                <div className="mt-5 border-t psx-hair-strong px-1 pt-3">
         <p className="px-2 pb-2 font-mono text-[12px] font-semibold uppercase tracking-[0.14em] psx-muted">
           Theme
         </p>
         <div
           role="group"
           aria-label="Colour theme"
-          className="grid grid-cols-2 gap-1 rounded-lg border psx-hair p-1"
+          className="grid grid-cols-2 gap-1 rounded-lg border psx-hair-strong p-1"
         >
           {(["light", "dark"] as const).map((option) => {
             const selected = theme === option;

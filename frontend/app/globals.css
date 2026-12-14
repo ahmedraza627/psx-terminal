@@ -15,15 +15,16 @@
 html[data-theme="light"] {
   --psx-page: #f8f7f4;
   --psx-surface: #ffffff;
-  --psx-sunken: #f1f0ec;
-  --psx-raised: #f6f5f1;
-  --psx-ink: #14181f;
-  --psx-body: #3d4654;
-  --psx-muted: #4e5866;
-  --psx-dim: #5c6675;
-  --psx-hair: #d6dce5;
-  --psx-hair-soft: #e3e7ed;
-  --psx-hair-strong: #9aa6b6;
+  --psx-sunken: #f1f4f8;
+  --psx-raised: #f1f4f8;
+  --psx-stripe: #f1f4f8;
+  --psx-ink: #11151c;
+  --psx-body: #2e3744;
+  --psx-muted: #2e3744;
+  --psx-dim: #49525f;
+  --psx-hair: #c2cbd8;
+  --psx-hair-soft: #d3dae4;
+  --psx-hair-strong: #b4bfd0;
   --psx-up: #0f764a;
   --psx-down: #b42318;
   --psx-warn: #9a5b13;
@@ -32,7 +33,7 @@ html[data-theme="light"] {
   --psx-warn-soft: #f9f0e0;
   --psx-hover: #f1f4f8;
   --psx-active: #e4eaf2;
-  --psx-off: #97a1b0;
+  --psx-off: #7c8796;
   --psx-up-edge: #b7d9c8;
   --psx-down-edge: #efc9c3;
   --psx-warn-edge: #e6d3b4;
@@ -41,25 +42,26 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   --psx-page: #0b0f14;
-  --psx-surface: #111827;
-  --psx-sunken: #0a0e13;
-  --psx-raised: #172131;
-  --psx-ink: #f2f5f9;
-  --psx-body: #c2cad5;
-  --psx-muted: #a7b1bf;
-  --psx-dim: #98a3b2;
-  --psx-hair: #2a3444;
-  --psx-hair-soft: #243040;
-  --psx-hair-strong: #5b6778;
+  --psx-surface: #131b29;
+  --psx-sunken: #182234;
+  --psx-raised: #182234;
+  --psx-stripe: #182234;
+  --psx-ink: #f5f8fc;
+  --psx-body: #d0d8e4;
+  --psx-muted: #d0d8e4;
+  --psx-dim: #b8c3d2;
+  --psx-hair: #3b485e;
+  --psx-hair-soft: #334054;
+  --psx-hair-strong: #495872;
   --psx-up: #5cc49e;
   --psx-down: #e08c86;
   --psx-warn: #d8b87a;
   --psx-up-soft: #10211b;
   --psx-down-soft: #221215;
   --psx-warn-soft: #221b0e;
-  --psx-hover: #161f2b;
+  --psx-hover: #182234;
   --psx-active: #22303f;
-  --psx-off: #5b6778;
+  --psx-off: #6f7d90;
   --psx-up-edge: #2e4a40;
   --psx-down-edge: #4a3030;
   --psx-warn-edge: #4a4128;
@@ -230,7 +232,36 @@ option {
 }
 
 .psx-divide > * + * {
-  border-color: var(--psx-hair-soft);
+  border-color: var(--psx-hair);
+}
+
+/* Every stock row and action card keeps its own painted edge. */
+.psx-surface,
+.psx-card {
+  border-color: var(--psx-hair);
+}
+
+.psx-card {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 12px;
+  background-color: var(--psx-surface);
+}
+
+/* Alternating stock rows: white card, then a soft stripe. */
+.psx-stock-row {
+  background-color: var(--psx-surface);
+}
+.psx-stock-row:nth-child(even) {
+  background-color: var(--psx-stripe);
+}
+
+/* Table rows: hairline between every row, plus the same soft stripe. */
+.psx-table-rows tbody tr {
+  border-top: 1px solid var(--psx-hair-soft);
+}
+.psx-table-rows tbody tr:nth-child(even) {
+  background-color: var(--psx-stripe);
 }
 
 .psx-row:hover {

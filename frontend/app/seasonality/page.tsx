@@ -82,7 +82,7 @@ const rupees = (value: number | null | undefined) => {
 function PriorityCard({ row }: { row: Row }) {
   const { ticker, season, tape, priority, action, reason, hold } = row;
   return (
-    <article className="px-4 py-3">
+    <article className="psx-stock-row px-4 py-3.5 sm:py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="font-mono text-[15px] font-semibold tracking-wide psx-ink">
@@ -431,7 +431,7 @@ export default function SeasonalityPage() {
 
         <ul className="divide-y psx-divide">
           {priorityWait.slice(0, 12).map((row) => (
-            <li key={`${row.ticker.sector}-${row.ticker.ticker}`} className="px-4 py-2.5">
+            <li key={`${row.ticker.sector}-${row.ticker.ticker}`} className="psx-stock-row px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <span className="font-mono text-[15px] font-semibold psx-ink">
@@ -514,7 +514,7 @@ export default function SeasonalityPage() {
 
         {/* desktop / tablet table */}
         <div className="hidden overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] md:block">
-          <table className="w-full min-w-[1080px] text-left font-mono text-[13px]">
+          <table className="psx-table-rows w-full min-w-[1080px] text-left font-mono text-[13px]">
             <thead className="psx-sunken text-[12px] uppercase tracking-wide psx-muted">
               <tr>
                 <th className="sticky left-0 z-10 psx-sunken px-3 py-2">Priority</th>
@@ -595,7 +595,7 @@ export default function SeasonalityPage() {
             const w60 = row.ticker.accumulationWindowStats.forward60;
             const w90 = row.ticker.accumulationWindowStats.forward90;
             return (
-              <li key={`${row.ticker.sector}-${row.ticker.ticker}`} className="px-3 py-2">
+              <li key={`${row.ticker.sector}-${row.ticker.ticker}`} className="psx-stock-row px-3 py-2.5">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="flex min-w-0 items-baseline gap-1.5">
                     <span className="font-mono text-[15px] font-semibold psx-ink">

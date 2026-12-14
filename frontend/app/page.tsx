@@ -200,7 +200,7 @@ const BODY = "psx-body";
 const MUTED = "psx-muted";
 const DIM = "psx-dim";
 const HAIR = "psx-hair";
-const PANEL = "border psx-hair psx-surface";
+const PANEL = "border psx-hair psx-surface shadow-[0_1px_2px_rgba(17,21,28,0.04)]";
 const UP = "psx-up";
 const DOWN = "psx-down";
 const WARN = "psx-warn";
@@ -441,7 +441,7 @@ export default function DailyDeskPage() {
               const bestBadge =
                 read.priority === 1 ? "Best Month + Tape Backed" : "Best Month · Buy Dips";
               return (
-                <article key={ticker.ticker} className="px-3.5 py-3 sm:px-4">
+                <article key={ticker.ticker} className="psx-stock-row px-3.5 py-3.5 sm:px-4 sm:py-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                       <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>
@@ -510,7 +510,7 @@ export default function DailyDeskPage() {
         ) : (
           <div className="divide-y psx-divide">
             {setups.map((setup) => (
-              <article key={`${setup.strategy}-${setup.ticker}`} className="px-3.5 py-3 sm:px-4">
+              <article key={`${setup.strategy}-${setup.ticker}`} className="psx-stock-row px-3.5 py-3.5 sm:px-4 sm:py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>{setup.ticker}</span>
@@ -607,7 +607,7 @@ export default function DailyDeskPage() {
         ) : (
           <div className="divide-y psx-divide">
             {alerts.map((alert) => (
-              <article key={`${alert.alert}-${alert.ticker}`} className="px-3.5 py-3 sm:px-4">
+              <article key={`${alert.alert}-${alert.ticker}`} className="psx-stock-row px-3.5 py-3.5 sm:px-4 sm:py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>{alert.ticker}</span>
