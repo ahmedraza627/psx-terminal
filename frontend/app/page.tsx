@@ -2,6 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { plain, plainProse } from "@/lib/plainLabels";
+import {
+  buildTapeMap,
+  holdPlan,
+  priorityOf,
+  readSeason,
+  tapeConfirmed,
+  tapeLabel,
+  volumeLabel,
+  type MatrixPayload,
+} from "@/lib/seasonalIntel";
 
 /** Six-layer pre-breakout desk: posture, top setups, distribution alerts. */
 export const dynamic = "force-dynamic";
@@ -120,6 +130,15 @@ function readJson<T>(name: string): T | null {
     }
   }
   return null;
+}
+
+let cachedMatrix: MatrixPayload | null | undefined;
+
+/** Read the seasonal matrix once per server process; it is a 5 MB file. */
+function readSeasonMatrix(): MatrixPayload | null {
+  if (cachedMatrix !== undefined) return cachedMatrix;
+  cachedMatrix = readJson<MatrixPayload>("seasonality_matrix.json");
+  return cachedMatrix;
 }
 
 const money = (value: number | null | undefined) =>
@@ -290,6 +309,31 @@ export default function DailyDeskPage() {
   const sessionFresh = latest
     ? latest.sessionFresh ?? (expected !== null && latest.sessionDate === expected)
     : true;
+  const monthIndex = (() => {
+    const iso = latest?.sessionDate;
+    if (iso) {
+      const parsed = new Date(iso);
+      if (!Number.isNaN(parsed.getTime())) return parsed.getUTCMonth() + 1;
+    }
+    return 12;
+  })();
+
+  const tapeMap = buildTapeMap(latest, alpha);
+  const merged = (readSeasonMatrix()?.sectors ?? [])
+    .flatMap((sector) => sector.tickers)
+    .map((ticker) => {
+      const season = readSeason(ticker, monthIndex);
+      const tape = tapeMap.get(ticker.ticker) ?? null;
+      const read = priorityOf(ticker, season, tape);
+      return { ticker, season, tape, read };
+    })
+    .filter((row) => row.read.priority <= 2 && tapeConfirmed(row.tape))
+    .sort(
+      (a, b) =>
+        a.read.priority - b.read.priority || b.season.win60 - a.season.win60,
+    );
+  const mergedByTicker = new Map(merged.map((row) => [row.ticker.ticker, row]));
+
   const inputs = desk
     ? [
         `Fund flow ${desk.flowSession ?? "not stored"}`,
@@ -384,6 +428,75 @@ export default function DailyDeskPage() {
         ) : null}
       </section>
 
+      {/* Seasonal + tape overlap */}
+      {merged.length > 0 && (
+        <section className={`${PANEL} overflow-hidden`}>
+          <BoardHeading
+            title="Best Month + Tape Backed"
+            note={`${merged.length} seasonal setup${merged.length === 1 ? "" : "s"} · history plus today's tape`}
+          />
+          <div className="divide-y psx-divide">
+            {merged.map(({ ticker, season, tape, read }) => {
+              const hold = holdPlan(ticker, season);
+              const bestBadge =
+                read.priority === 1 ? "Best Month + Tape Backed" : "Best Month · Buy Dips";
+              return (
+                <article key={ticker.ticker} className="px-3.5 py-3 sm:px-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                      <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>
+                        {ticker.ticker}
+                      </span>
+                      <span className={`font-mono text-[12px] uppercase tracking-[0.12em] ${DIM}`}>
+                        {ticker.sector}
+                      </span>
+                      <span
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[12px] font-semibold uppercase tracking-[0.12em] ${
+                          read.priority === 1
+                            ? "psx-edge-up psx-up-soft psx-up"
+                            : "psx-edge-warn psx-warn-soft psx-warn"
+                        }`}
+                      >
+                        {bestBadge}
+                      </span>
+                    </div>
+                    <span className={`font-mono text-[15px] font-semibold tabular-nums ${INK}`}>
+                      <span className={`mr-1 text-[12px] uppercase tracking-[0.14em] ${DIM}`}>PKR</span>
+                      {money(ticker.lastClose)}
+                    </span>
+                  </div>
+
+                  <p className={`mt-1.5 text-[14px] leading-relaxed ${BODY}`}>
+                    <span className={`mr-1.5 font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>
+                      Why it fits
+                    </span>
+                    {season.monthLabel} is a buy month · 60-day win {Math.round(season.win60)}% · avg 60-day{" "}
+                    {signedPct(season.avg60)} · avg 90-day {signedPct(season.avg90)} · range position{" "}
+                    {Math.round(season.rangePos)}% · {read.reason}
+                  </p>
+                  <p className={`mt-1 text-[14px] leading-relaxed ${MUTED}`}>
+                    <span className={`mr-1.5 font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>
+                      Tape now
+                    </span>
+                    {tapeLabel(tape)} · {volumeLabel(tape)}
+                  </p>
+                  <div className={`mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t pt-2 font-mono text-[13px] tabular-nums ${HAIR} ${INK}`}>
+                    <span>
+                      <span className={`mr-1 uppercase tracking-[0.14em] ${DIM}`}>Hold</span>
+                      {hold.holdLabel} · sell into {hold.exitLabel}
+                    </span>
+                    <span className={`max-w-full text-[13px] leading-snug ${MUTED}`}>{hold.riskCue}</span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <p className={`border-t px-3.5 py-2 text-[14px] leading-snug sm:px-4 ${HAIR} ${DIM}`}>
+            Only liquid shares in a strong buy month that today&apos;s tape also backs appear here.
+          </p>
+        </section>
+      )}
+
       {/* Top setups */}
       <section className={`${PANEL} overflow-hidden`}>
         <BoardHeading
@@ -405,6 +518,19 @@ export default function DailyDeskPage() {
                     <span className={`font-mono text-[12px] uppercase tracking-[0.16em] ${MUTED}`}>
                       {plain(setup.strategy)}
                     </span>
+                    {mergedByTicker.has(setup.ticker) && (
+                      <span
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[12px] font-semibold uppercase tracking-[0.12em] ${
+                          mergedByTicker.get(setup.ticker)?.read.priority === 1
+                            ? "psx-edge-up psx-up-soft psx-up"
+                            : "psx-edge-warn psx-warn-soft psx-warn"
+                        }`}
+                      >
+                        {mergedByTicker.get(setup.ticker)?.read.priority === 1
+                          ? "Best Month + Tape Backed"
+                          : "Best Month · Buy Dips"}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-baseline gap-4 font-mono text-[14px] tabular-nums">
                     <Confluence confluence={setup.confluence} />
