@@ -106,6 +106,59 @@ type AlphaBrief = {
   marketRegime: { regime: string; posture: string };
 };
 
+type CoilingRow = {
+  ticker: string;
+  sector: string;
+  close: number | null;
+  score: number;
+  status: string;
+  unconfirmed?: boolean;
+  triggers: string[];
+  rangeHigh: number | null;
+  rangeLow: number | null;
+  breakoutLevel: number | null;
+  riskLevel: number | null;
+  components: { compression: number; volume: number; relativeStrength: number; alignment: number };
+  compression: { range20Pct: number | null; atrContractionRatio: number | null };
+  volume: { dryUpRatio: number | null; postDryUpExpansionRatio: number | null };
+  relativeStrength: { rs20Pct: number | null; rs60Pct: number | null };
+  alignment: { catalyst: string | null; seasonalAligned: boolean; seasonalMonth: string | null };
+};
+
+type CoilingTrap = {
+  ticker: string;
+  sector: string;
+  close: number | null;
+  trapType: string | null;
+  distributionTrap: boolean;
+  pumpTrap: boolean;
+  floatTurnoverPct: number | null;
+  trapReasons: string[];
+};
+
+type CoilingWatch = {
+  sessionDate: string | null;
+  title: string;
+  regime: string | null;
+  summary: { watchCount: number; trapFlagCount: number; liquid: number; scanned: number };
+  watch: CoilingRow[];
+  trapFlags: CoilingTrap[];
+};
+
+type CoilingBacktest = {
+  sessionRange: { from: string | null; to: string | null; tickers: number };
+  overall: {
+    signals: number;
+    signalTickers: number;
+    forward21?: { samples: number; winRatePct: number | null; avgReturnPct: number | null };
+    forward63?: { samples: number; winRatePct: number | null; avgReturnPct: number | null };
+  };
+  baselineAllLiquidDays?: {
+    forward63?: { winRatePct: number | null; avgReturnPct: number | null };
+  };
+  caveats: string[];
+};
+
 type Latest = {
   sessionDate: string;
   expectedSessionDate?: string;
@@ -296,6 +349,8 @@ function BoardHeading({ title, note }: { title: string; note: string }) {
 export default function DailyDeskPage() {
   const latest = readJson<Latest>("latest.json");
   const alpha = readJson<AlphaBrief>("daily_alpha_brief.json");
+  const coiling = readJson<CoilingWatch>("coiling_watch.json");
+  const coilingBacktest = readJson<CoilingBacktest>("coiling_backtest.json");
   const setups = latest?.institutionalSetups ?? [];
   const alerts = latest?.distributionAlerts ?? [];
   const desk = latest?.institutionalDesk;
@@ -596,6 +651,185 @@ export default function DailyDeskPage() {
           </div>
         )}
       </section>
+
+      {/* Early coiling watch: separate from the buy board */}
+      {coiling && (
+        <section className={`${PANEL} overflow-hidden`}>
+          <BoardHeading
+            title="Early Coiling Watch (Choppy Regime)"
+            note={`${coiling.watch.length} on watch · not buy calls`}
+          />
+          <div className={`border-b px-3.5 py-2.5 sm:px-4 ${HAIR}`}>
+            <p className={`text-[14px] leading-relaxed ${BODY}`}>
+              Quiet shares with a tight range, volume that dried up then expanded, and relative
+              strength against the KSE-100 proxy. These names are not confirmed buys and are not
+              added to the Buy Board.
+            </p>
+            {coiling.regime && coiling.regime !== "CHOPPY" && (
+              <p className={`mt-1 font-mono text-[13px] tabular-nums ${WARN}`}>
+                Built for choppy markets · today&apos;s regime is {plain(coiling.regime)}.
+              </p>
+            )}
+          </div>
+
+          {coiling.watch.length === 0 ? (
+            <p className={`px-4 py-7 text-center text-[14px] ${DIM}`}>
+              No share passes the early-coiling watch checks this session.
+            </p>
+          ) : (
+            <div className="divide-y psx-divide">
+              {coiling.watch.map((row) => (
+                <article key={row.ticker} className="psx-stock-row px-3.5 py-3.5 sm:px-4 sm:py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                      <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>
+                        {row.ticker}
+                      </span>
+                      <span className={`font-mono text-[12px] uppercase tracking-[0.12em] ${DIM}`}>
+                        {row.sector}
+                      </span>
+                      <span className="rounded border psx-edge-warn psx-warn-soft px-1.5 py-0.5 font-mono text-[12px] font-semibold uppercase tracking-[0.12em] psx-warn">
+                        Watch only · not confirmed
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-4 font-mono text-[14px] tabular-nums">
+                      <span className={`text-[14px] ${MUTED}`}>
+                        score <span className={`text-[15px] font-semibold ${INK}`}>{row.score}</span>
+                        <span className={DIM}>/100</span>
+                      </span>
+                      <span className={`text-[15px] font-semibold ${INK}`}>
+                        <span className={`mr-1 text-[12px] uppercase tracking-[0.14em] ${DIM}`}>PKR</span>
+                        {money(row.close)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-4">
+                    <Field
+                      label="20-day range"
+                      value={row.compression.range20Pct === null ? "—" : `${pct(row.compression.range20Pct, 1)}%`}
+                      sub={
+                        row.compression.atrContractionRatio === null
+                          ? "volatility compression"
+                          : `ATR ${pct(row.compression.atrContractionRatio, 2)}x base`
+                      }
+                    />
+                    <Field
+                      label="Volume turn"
+                      value={
+                        row.volume.postDryUpExpansionRatio === null
+                          ? "—"
+                          : `${pct(row.volume.postDryUpExpansionRatio, 2)}x`
+                      }
+                      sub={
+                        row.volume.dryUpRatio === null
+                          ? "after dry-up"
+                          : `after dry-up to ${pct(row.volume.dryUpRatio * 100, 0)}%`
+                      }
+                      tone={UP}
+                    />
+                    <Field
+                      label="Relative strength"
+                      value={signedPct(row.relativeStrength.rs20Pct)}
+                      sub="20 sessions vs KSE-100 proxy"
+                      tone={(row.relativeStrength.rs20Pct ?? 0) >= 0 ? UP : DOWN}
+                    />
+                    <Field
+                      label="Watch breakout"
+                      value={`PKR ${money(row.breakoutLevel)}`}
+                      sub={`range floor PKR ${money(row.riskLevel)}`}
+                    />
+                  </div>
+
+                  <div className={`mt-2.5 space-y-1 border-t pt-2 ${HAIR}`}>
+                    <p className={`text-[14px] leading-relaxed ${BODY}`}>
+                      <span className={`mr-1.5 font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>
+                        Why it is on watch
+                      </span>
+                      {row.triggers.join(" · ")}
+                    </p>
+                    {row.alignment.catalyst ? (
+                      <p className={`text-[14px] leading-relaxed ${MUTED}`}>
+                        <span className={`mr-1.5 font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>
+                          Company news
+                        </span>
+                        {row.alignment.catalyst}
+                        {row.alignment.seasonalAligned
+                          ? ` · seasonal buy window open (${row.alignment.seasonalMonth ?? "current month"})`
+                          : ""}
+                      </p>
+                    ) : row.alignment.seasonalAligned ? (
+                      <p className={`text-[14px] leading-relaxed ${MUTED}`}>
+                        <span className={`mr-1.5 font-mono text-[12px] uppercase tracking-[0.16em] ${DIM}`}>
+                          Season
+                        </span>
+                        Buy window open ({row.alignment.seasonalMonth ?? "current month"})
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className={`mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[13px] tabular-nums ${DIM}`}>
+                    <span>compression {row.components.compression}/30</span>
+                    <span>volume {row.components.volume}/25</span>
+                    <span>relative strength {row.components.relativeStrength}/25</span>
+                    <span>news + season {row.components.alignment}/20</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {coiling.trapFlags.length > 0 && (
+            <div className={`border-t ${HAIR}`}>
+              <div className={`border-b px-3.5 py-2 sm:px-4 ${HAIR}`}>
+                <h3 className={`font-mono text-[12px] font-semibold uppercase tracking-[0.16em] ${MUTED}`}>
+                  Trap flags excluded from the watch list
+                </h3>
+              </div>
+              <div className="divide-y psx-divide">
+                {coiling.trapFlags.map((trap) => (
+                  <article key={`${trap.ticker}-${trap.trapType}`} className="psx-stock-row px-3.5 py-2.5 sm:px-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                        <span className={`font-mono text-[15px] font-semibold tracking-wide ${INK}`}>
+                          {trap.ticker}
+                        </span>
+                        <span className={`font-mono text-[12px] uppercase tracking-[0.12em] ${DIM}`}>
+                          {trap.sector}
+                        </span>
+                        <span className={`font-mono text-[12px] uppercase tracking-[0.14em] ${DOWN}`}>
+                          {trap.trapType ?? "Trap flag"}
+                        </span>
+                      </div>
+                      <span className={`font-mono text-[14px] tabular-nums ${DOWN}`}>
+                        {trap.floatTurnoverPct !== null
+                          ? `${pct(trap.floatTurnoverPct, 1)}% of free float`
+                          : `PKR ${money(trap.close)}`}
+                      </span>
+                    </div>
+                    <p className={`mt-1 text-[14px] leading-relaxed ${BODY}`}>
+                      {trap.trapReasons.join(" ")}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className={`border-t px-3.5 py-2 text-[14px] leading-snug sm:px-4 ${HAIR} ${DIM}`}>
+            Watch list only. A name enters the Buy Board only after the desk&apos;s full framework confirms it.
+            {coilingBacktest ? (
+              <>
+                {" "}Backtest {coilingBacktest.sessionRange.from?.slice(0, 4)}–{coilingBacktest.sessionRange.to?.slice(0, 4)}:{" "}
+                {coilingBacktest.overall.signals} signals across {coilingBacktest.overall.signalTickers} shares ·{" "}
+                63-session win {pct(coilingBacktest.overall.forward63?.winRatePct, 1)}% · avg{" "}
+                {signedPct(coilingBacktest.overall.forward63?.avgReturnPct)}. Caveats: survivorship, liquidity,
+                proxy benchmark, no historical news/seasonality replay.
+              </>
+            ) : null}
+          </p>
+        </section>
+      )}
 
       {/* Avoid board */}
       <section className={`${PANEL} overflow-hidden`}>

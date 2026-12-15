@@ -15,6 +15,7 @@ from quant_modules import (EQUITY_TICKER_SQL, calc_catalyst, calc_dfx_carry,  # 
                           calc_quiet_absorption, calc_volume_dryup, calc_vpvr_sweep)
 from institutional_desk import (active_rights, build_desk, catalyst_events,  # noqa: E402
                                load_seasonality, open_position_ages, stale_tickers)
+from coiling_watch import write_watch_file  # noqa: E402
 from v5_ledger import log_signals  # noqa: E402
 from src.core.models import DailyBar  # noqa: E402
 from src.ingestion.sqlite_adapter import parse_psx_date  # noqa: E402
@@ -27,6 +28,7 @@ OUTPUT_PATH = Path(os.getenv("SYNC_OUTPUT_PATH",
 LOCAL_Z_DIR = Path(os.getenv("PSX_Z_DIR", r"D:\downloads"))
 HISTORY_PATH = OUTPUT_PATH.with_name("history.json")  # V5 audit ledger
 SEASONALITY_PATH = OUTPUT_PATH.with_name("seasonality_matrix.json")
+COILING_PATH = OUTPUT_PATH.with_name("coiling_watch.json")
 TAPE_URL = "https://dps.psx.com.pk/download/mkt_summary/{}.Z"
 INDICES_URL = "https://dps.psx.com.pk/indices"
 FILINGS_URL = "https://dps.psx.com.pk/company/{}"
@@ -478,6 +480,7 @@ def reconcile_traps(traps: list[dict], setups: list[dict]) -> tuple[list[dict], 
 # Published artifacts the dashboard reads next to latest.json. Each is only as
 # fresh as the pass that last wrote it, so its real date is published with it.
 ARTIFACT_FEEDS = (("daily_alpha_brief", "daily_alpha_brief.json", "Daily alpha brief", "live"),
+                  ("coiling_watch", "coiling_watch.json", "Early coiling watch", "reference"),
                   ("signals_scan", "signals.json", "Signal scan", "live"),
                   ("sync_status", "sync_status.json", "Sync status", "live"),
                   ("insiders", "insiders.json", "Insider filings", "reference"),
@@ -641,6 +644,14 @@ def main() -> dict:
     excluded = {(session, ticker) for ticker in buy_tickers}
     audited = log_signals(conn, cur, session, ledger_buys, ledger_alerts, HISTORY_PATH,
                           exclude=excluded, history_db=HISTORY_DB)
+    try:
+        watch = write_watch_file(DB_PATH, HISTORY_DB, COILING_PATH,
+                                 seasonality_path=SEASONALITY_PATH,
+                                 session_date=session_date)
+        LOG.info("wrote %s: %d watch names, %d trap flags",
+                 COILING_PATH, watch["summary"]["watchCount"], watch["summary"]["trapFlagCount"])
+    except Exception as exc:  # noqa: BLE001 - the desk still publishes without the watch artifact
+        LOG.warning("coiling watch unavailable (%s)", exc)
     kse = index_snapshot()
     expected = expected_session()
     fresh = feed_health(OUTPUT_PATH.parent, cur, session_date, kse, expected)
