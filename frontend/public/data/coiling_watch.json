@@ -1,0 +1,92 @@
+{
+  "generatedAt": "2026-12-17T18:20:12+00:00",
+  "sessionDate": "2026-12-17",
+  "title": "Early Coiling Watch (Choppy Regime)",
+  "regime": "CHOPPY",
+  "methodology": {
+    "title": "Early Coiling Watch (Choppy Regime)",
+    "disclaimer": "Watch list only. A coiling name is not a buy call and never enters Top Buy Setups until the desk's full framework confirms it.",
+    "scoreFloor": 55.0,
+    "weights": {
+      "compression": 30.0,
+      "volume": 25.0,
+      "relativeStrength": 25.0,
+      "alignment": 20.0
+    },
+    "liquidityGate": {
+      "minPricePkr": 12.0,
+      "minAvgTurnover20Pkr": 15000000.0,
+      "minAvgVolume20": 20000,
+      "minHistoryBars": 60
+    },
+    "compression": {
+      "windowSessions": 20,
+      "tightRangePct": 15.0,
+      "atrFast": 14,
+      "atrBase": 60
+    },
+    "volume": {
+      "dryWindow": [
+        3,
+        10
+      ],
+      "expansionWindow": 3,
+      "baseWindow": 50
+    },
+    "relativeStrength": {
+      "windowSessions": 20,
+      "benchmark": "KSE-100 proxy (equal-weight average close of ordinary shares)"
+    },
+    "alignment": {
+      "catalystWindowDays": 60
+    },
+    "trapFilters": [
+      "One session >= 15% of free float",
+      "Heavy-volume sell-off closing in the lower half of the day's range",
+      "Pump / chase: 5-session gain >= 12% or 20-session gain >= 25% on expanding volume",
+      "Single-session spike >= 7.5% on >= 2.5x average volume"
+    ]
+  },
+  "summary": {
+    "scanned": 488,
+    "liquid": 46,
+    "watchCount": 0,
+    "candidatesQualifying": 0,
+    "trapFlagCount": 1,
+    "excludedIlliquid": 442,
+    "excludedTrap": 30
+  },
+  "watch": [],
+  "trapFlags": [
+    {
+      "ticker": "AIRLINK",
+      "sector": "Tech",
+      "close": 97.94,
+      "trapType": "HEAVY-VOLUME SELL-OFF",
+      "distributionTrap": true,
+      "pumpTrap": false,
+      "floatTurnoverPct": 1.21,
+      "trapReasons": [
+        "Sold off -4.1% on 2.3x average volume and closed in the lower half of the day's range."
+      ],
+      "score": 12.0,
+      "volume": {
+        "dryUpRatio": 1.15,
+        "postDryUpExpansionRatio": 1.34,
+        "recentVolumeRatio50": 1.54,
+        "lastVolumeRatio50": 2.32,
+        "volumeScore": 3.4,
+        "dryUp": false,
+        "expanding": true
+      },
+      "relativeStrength": {
+        "rs20Pct": -8.57,
+        "rs60Pct": -34.15,
+        "rsScore": 0.0,
+        "portfolioReturn20Pct": -10.75,
+        "benchmarkReturn20Pct": -2.18,
+        "relativeStrength": false
+      }
+    }
+  ]
+}

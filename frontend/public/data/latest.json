@@ -1,53 +1,188 @@
 {
-  "sessionDate": "2026-12-15",
-  "expectedSessionDate": "2026-12-15",
+  "sessionDate": "2026-12-17",
+  "expectedSessionDate": "2026-12-17",
   "sessionFresh": true,
   "kse100": {
-    "close": 170163.52,
-    "changePct": -0.02
+    "close": 168899.44,
+    "changePct": -0.54
   },
   "sbpRate": 12.0,
   "liquiditySweeps": [],
-  "rsLeaders": [],
+  "rsLeaders": [
+    {
+      "ticker": "NBP",
+      "close": 176.97,
+      "mansfieldRs": -0.38,
+      "volZScore": 1.12,
+      "rvol": 1.75,
+      "trendStretchPct": 4.6,
+      "poc": 173.11,
+      "stopLoss": 169.37,
+      "target": 198.21
+    },
+    {
+      "ticker": "BAHL",
+      "close": 164.0,
+      "mansfieldRs": -1.48,
+      "volZScore": 5.92,
+      "rvol": 1.87,
+      "trendStretchPct": 2.68,
+      "poc": 164.02,
+      "stopLoss": 157.81,
+      "target": 183.68
+    },
+    {
+      "ticker": "CHCC",
+      "close": 285.65,
+      "mansfieldRs": -2.23,
+      "volZScore": 1.03,
+      "rvol": 2.23,
+      "trendStretchPct": 0.71,
+      "poc": 290.31,
+      "stopLoss": 273.93,
+      "target": 319.93
+    },
+    {
+      "ticker": "MARI",
+      "close": 683.33,
+      "mansfieldRs": -4.08,
+      "volZScore": 3.86,
+      "rvol": 2.06,
+      "trendStretchPct": 1.03,
+      "poc": 719.04,
+      "stopLoss": 659.2,
+      "target": 765.33
+    }
+  ],
   "carryTraps": [
     {
+      "ticker": "FFL",
+      "spotClose": 14.04,
+      "futClose": 14.17,
+      "mansfieldRs": -5.23,
+      "annualizedCarryPct": 42.25
+    },
+    {
+      "ticker": "GLAXO",
+      "spotClose": 332.02,
+      "futClose": 335.0,
+      "mansfieldRs": -0.44,
+      "annualizedCarryPct": 40.95
+    },
+    {
       "ticker": "MTL",
-      "spotClose": 293.85,
-      "futClose": 299.5,
-      "mansfieldRs": -1.75,
-      "annualizedCarryPct": 70.18
+      "spotClose": 292.55,
+      "futClose": 295.0,
+      "mansfieldRs": -1.76,
+      "annualizedCarryPct": 38.21
     },
     {
-      "ticker": "MCB",
-      "spotClose": 386.47,
-      "futClose": 390.0,
-      "mansfieldRs": -3.47,
-      "annualizedCarryPct": 33.34
+      "ticker": "SEARL",
+      "spotClose": 74.32,
+      "futClose": 74.9,
+      "mansfieldRs": -6.48,
+      "annualizedCarryPct": 35.61
     },
     {
-      "ticker": "HBL",
-      "spotClose": 287.17,
-      "futClose": 288.93,
-      "mansfieldRs": -4.3,
-      "annualizedCarryPct": 22.37
-    },
-    {
-      "ticker": "GCIL",
-      "spotClose": 32.52,
-      "futClose": 32.7,
-      "mansfieldRs": -3.16,
-      "annualizedCarryPct": 20.2
-    },
-    {
-      "ticker": "FFC",
-      "spotClose": 578.39,
-      "futClose": 581.5,
-      "mansfieldRs": -0.21,
-      "annualizedCarryPct": 19.63
+      "ticker": "TPL",
+      "spotClose": 19.34,
+      "futClose": 19.48,
+      "mansfieldRs": -20.88,
+      "annualizedCarryPct": 33.03
     }
   ],
   "suppressedCarryTraps": [],
   "institutionalSetups": [
+    {
+      "ticker": "SSGC",
+      "sector": "Oil Marketing",
+      "strategy": "SEASONAL ALIGNED",
+      "tags": [
+        "SEASONAL ALIGNED",
+        "VOLUME DRY-UP"
+      ],
+      "close": 21.97,
+      "trigger": "ACCUMULATION WINDOW ACTIVE in Nov (60d win 43.75%, avg 20.28%). Supply dry-up: 5-session average volume is 29% of the 50-session average (1,512,616 vs 5,285,967).",
+      "ignition": "Volume dry-up: 5-session average is 29% of the 50-session average. No pocket pivot yet: pre-ignition coil, enter only on a >2x volume up day.",
+      "confluence": {
+        "score": 3,
+        "max": 6,
+        "layers": [
+          {
+            "key": "macroLiquidity",
+            "label": "Macro / liquidity",
+            "met": false
+          },
+          {
+            "key": "sectorSeasonality",
+            "label": "Sector seasonality",
+            "met": true
+          },
+          {
+            "key": "institutionalFlow",
+            "label": "NCCPL + insider flow",
+            "met": false
+          },
+          {
+            "key": "catalyst",
+            "label": "Low-float / LoR / PUCARS",
+            "met": false
+          },
+          {
+            "key": "volumeSetup",
+            "label": "Dry-up + pocket pivot",
+            "met": true
+          },
+          {
+            "key": "riskExit",
+            "label": "Distribution / time-stop control",
+            "met": true
+          }
+        ]
+      },
+      "entryZone": {
+        "low": 21.97,
+        "high": 21.97
+      },
+      "invalidation": "Hard exit on a close below PKR 20.86 or when the seasonal window closes without institutional flow.",
+      "invalidationPrice": 20.86,
+      "timeStop": {
+        "limit": 30,
+        "sessionsHeld": 0,
+        "sessionsRemaining": 30,
+        "deadCapital": false,
+        "deadline": "2027-01-28",
+        "note": "30-session dead-capital stop: exit by 28 Jan 2027 if the position has not advanced."
+      },
+      "floatTurnover": {
+        "pct": 0.84,
+        "warning": false,
+        "freeFloatShares": 336892131.0
+      },
+      "seasonality": {
+        "status": "ACCUMULATION WINDOW ACTIVE",
+        "coverage": "TICKER",
+        "month": "Nov",
+        "tailwind": true,
+        "winRate60Pct": 43.75,
+        "avgForward60Pct": 20.28,
+        "rangePositionPct": 39.68
+      },
+      "score": 74.0,
+      "metrics": {
+        "institutionalNetPkr": -234532762.05,
+        "flowSessions": 10,
+        "flowStreak": 0,
+        "ret20dPct": -8.19,
+        "volumeRatio20": 0.53,
+        "volumeRatio50": 0.54,
+        "dryUpRatio": 0.286,
+        "freeFloatPct": 38.24,
+        "peRatio": 22.1,
+        "pbRatio": null,
+        "catalyst": null
+      }
+    },
     {
       "ticker": "ZAL",
       "sector": "Tech",
@@ -56,7 +191,7 @@
         "PUCARS CATALYST",
         "SEASONAL ALIGNED"
       ],
-      "close": 28.82,
+      "close": 28.39,
       "trigger": "RIGHT ISSUE filing (2026-11-19): ZAL | Zarea Limited -45.71% Right Issue PKR.25/- Per Ordinary Shares ACCUMULATION WINDOW ACTIVE in Nov (60d win 51.36%, avg 9.96%).",
       "ignition": "No pocket pivot yet: pre-ignition coil, enter only on a >2x volume up day.",
       "confluence": {
@@ -96,21 +231,21 @@
         ]
       },
       "entryZone": {
-        "low": 28.82,
-        "high": 28.82
+        "low": 28.39,
+        "high": 28.39
       },
-      "invalidation": "Hard exit on a close below PKR 25.29 or if PSX withdraws the filing.",
-      "invalidationPrice": 25.29,
+      "invalidation": "Hard exit on a close below PKR 25.15 or if PSX withdraws the filing.",
+      "invalidationPrice": 25.15,
       "timeStop": {
         "limit": 30,
         "sessionsHeld": 0,
         "sessionsRemaining": 30,
         "deadCapital": false,
-        "deadline": "2027-01-26",
-        "note": "30-session dead-capital stop: exit by 26 Jan 2027 if the position has not advanced."
+        "deadline": "2027-01-28",
+        "note": "30-session dead-capital stop: exit by 28 Jan 2027 if the position has not advanced."
       },
       "floatTurnover": {
-        "pct": 2.29,
+        "pct": 4.53,
         "warning": false,
         "freeFloatShares": 65625000.0
       },
@@ -128,8 +263,8 @@
         "institutionalNetPkr": -779805524.76,
         "flowSessions": 10,
         "flowStreak": 0,
-        "ret20dPct": -11.02,
-        "volumeRatio20": 0.49,
+        "ret20dPct": -11.59,
+        "volumeRatio20": 0.95,
         "volumeRatio50": null,
         "dryUpRatio": null,
         "freeFloatPct": 25.0,
@@ -137,57 +272,146 @@
         "pbRatio": null,
         "catalyst": "RIGHT ISSUE"
       }
+    },
+    {
+      "ticker": "CHCC",
+      "sector": "Cement",
+      "strategy": "PUCARS CATALYST",
+      "tags": [
+        "PUCARS CATALYST"
+      ],
+      "close": 285.65,
+      "trigger": "BUY-BACK filing (2026-10-26): Reporting of shares purchased (Buy-Back) by Cherat Cement Company Limited",
+      "ignition": "No pocket pivot yet: pre-ignition coil, enter only on a >2x volume up day.",
+      "confluence": {
+        "score": 3,
+        "max": 6,
+        "layers": [
+          {
+            "key": "macroLiquidity",
+            "label": "Macro / liquidity",
+            "met": false
+          },
+          {
+            "key": "sectorSeasonality",
+            "label": "Sector seasonality",
+            "met": false
+          },
+          {
+            "key": "institutionalFlow",
+            "label": "NCCPL + insider flow",
+            "met": true
+          },
+          {
+            "key": "catalyst",
+            "label": "Low-float / LoR / PUCARS",
+            "met": true
+          },
+          {
+            "key": "volumeSetup",
+            "label": "Dry-up + pocket pivot",
+            "met": false
+          },
+          {
+            "key": "riskExit",
+            "label": "Distribution / time-stop control",
+            "met": true
+          }
+        ]
+      },
+      "entryZone": {
+        "low": 285.65,
+        "high": 285.65
+      },
+      "invalidation": "Hard exit on a close below PKR 273.93 or if PSX withdraws the filing.",
+      "invalidationPrice": 273.93,
+      "timeStop": {
+        "limit": 30,
+        "sessionsHeld": 0,
+        "sessionsRemaining": 30,
+        "deadCapital": false,
+        "deadline": "2027-01-28",
+        "note": "30-session dead-capital stop: exit by 28 Jan 2027 if the position has not advanced."
+      },
+      "floatTurnover": {
+        "pct": 0.13,
+        "warning": false,
+        "freeFloatShares": 116577023.0
+      },
+      "seasonality": {
+        "status": "OFF-SEASON",
+        "coverage": "TICKER",
+        "month": "Nov",
+        "tailwind": false,
+        "winRate60Pct": 53.06,
+        "avgForward60Pct": 6.02,
+        "rangePositionPct": 67.2
+      },
+      "score": 71.0,
+      "metrics": {
+        "institutionalNetPkr": 1835070782.46,
+        "flowSessions": 10,
+        "flowStreak": 0,
+        "ret20dPct": -3.61,
+        "volumeRatio20": 1.4,
+        "volumeRatio50": 0.82,
+        "dryUpRatio": 0.528,
+        "freeFloatPct": 60.0,
+        "peRatio": 7.71,
+        "pbRatio": null,
+        "catalyst": "BUY-BACK"
+      }
     }
   ],
   "distributionAlerts": [
     {
-      "ticker": "FPRM",
+      "ticker": "UCAPM",
       "sector": "Modaraba",
       "alert": "FREE-FLOAT DISTRIBUTION",
-      "detail": "One session turned over 167.8% of the 7,238,921-share free float \u2014 supply is being unloaded into strength, not accumulated.",
+      "detail": "One session turned over 162.9% of the 14,184,000-share free float \u2014 supply is being unloaded into strength, not accumulated.",
       "sellStreak": 0,
       "instNetPkr": -587164101.81,
-      "ret20dPct": 53.32,
+      "ret20dPct": 35.12,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
         "month": "Nov",
         "tailwind": false,
-        "winRate60Pct": 62.5,
-        "avgForward60Pct": 2.46,
-        "rangePositionPct": 99.07
+        "winRate60Pct": 50.0,
+        "avgForward60Pct": 8.24,
+        "rangePositionPct": 100.0
       },
-      "floatTurnoverPct": 167.76,
+      "floatTurnoverPct": 162.88,
       "score": 140.0
     },
     {
-      "ticker": "TSPL",
-      "sector": "Power",
+      "ticker": "SSOM",
+      "sector": "Vanaspati",
       "alert": "FREE-FLOAT DISTRIBUTION",
-      "detail": "One session turned over 35.6% of the 11,917,400-share free float \u2014 supply is being unloaded into strength, not accumulated.",
-      "sellStreak": 1,
-      "instNetPkr": 1655897576.4,
-      "ret20dPct": 45.06,
+      "detail": "One session turned over 36.6% of the 1,397,700-share free float \u2014 supply is being unloaded into strength, not accumulated.",
+      "sellStreak": 0,
+      "instNetPkr": -587164101.81,
+      "ret20dPct": 86.15,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
         "month": "Nov",
         "tailwind": false,
-        "winRate60Pct": 58.82,
-        "avgForward60Pct": 18.84,
-        "rangePositionPct": 100.0
+        "winRate60Pct": 37.5,
+        "avgForward60Pct": 13.49,
+        "rangePositionPct": 55.03
       },
-      "floatTurnoverPct": 35.63,
+      "floatTurnoverPct": 36.64,
       "score": 140.0
     },
     {
       "ticker": "LEUL",
       "sector": "Leather",
       "alert": "RETAIL-CHASED EXTENSION",
-      "detail": "Retail net bought PKR +1,025M while institutions sold PKR -587M; price ran +140.9% in 20 sessions on 0.72x volume.",
+      "detail": "Retail net bought PKR +1,025M while institutions sold PKR -587M; price ran +140.9% in 20 sessions on 0.33x volume.",
       "sellStreak": 0,
       "instNetPkr": -587164101.81,
-      "ret20dPct": 140.92,
+      "ret20dPct": 140.93,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
@@ -197,16 +421,16 @@
         "avgForward60Pct": 13.53,
         "rangePositionPct": 100.0
       },
-      "score": 109.1
+      "score": 107.1
     },
     {
       "ticker": "NML",
       "sector": "Textile Composite",
       "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 4 straight sessions (PKR -548M over the window) while price moved -2.0% in 20 sessions on 0.39x volume.",
+      "detail": "Insurance + mutual funds net sold 4 straight sessions (PKR -548M over the window) while price moved -5.1% in 20 sessions on 0.80x volume.",
       "sellStreak": 4,
       "instNetPkr": -548043211.7,
-      "ret20dPct": -2.05,
+      "ret20dPct": -5.11,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
@@ -222,10 +446,10 @@
       "ticker": "UBL",
       "sector": "Banking",
       "alert": "INSTITUTIONAL DISTRIBUTION",
-      "detail": "Insurance + mutual funds net sold 3 straight sessions (PKR -2,239M over the window) while price moved -33.1% in 20 sessions on 0.73x volume.",
+      "detail": "Insurance + mutual funds net sold 3 straight sessions (PKR -2,239M over the window) while price moved -29.4% in 20 sessions on 0.65x volume.",
       "sellStreak": 3,
       "instNetPkr": -2239121165.33,
-      "ret20dPct": -33.07,
+      "ret20dPct": -29.45,
       "seasonality": {
         "status": "OFF-SEASON",
         "coverage": "TICKER",
@@ -244,10 +468,10 @@
     "sectorsTracked": 10,
     "institutionalNetPkr": -2868710241.04,
     "catalystWindowDays": 60,
-    "catalystEvents": 19,
+    "catalystEvents": 28,
     "rightsTracked": 0,
     "seasonalityMonth": "Nov",
-    "macroBreadthPct": 22.7,
+    "macroBreadthPct": 18.2,
     "macroBreadthFloorPct": 40.0,
     "strategyTags": [
       "LoR TRAP",
@@ -300,18 +524,16 @@
     "carryTrapsSuppressed": 0
   },
   "feedHealth": {
-    "sessionDate": "2026-12-15",
-    "expectedSessionDate": "2026-12-15",
+    "sessionDate": "2026-12-17",
+    "expectedSessionDate": "2026-12-17",
     "sessionFresh": true,
-    "generatedAt": "2026-12-15T18:38:30+05:00",
+    "generatedAt": "2026-12-17T23:20:33+05:00",
     "staleFeeds": [
-      "nccplFlows",
       "fundamentals",
       "rights",
       "signals_scan",
       "sync_status",
       "insiders",
-      "flow_snapshot",
       "seasonality_matrix",
       "backtest_lab"
     ],
@@ -320,35 +542,35 @@
         "id": "tape",
         "label": "PSX EOD tape",
         "kind": "live",
-        "asOf": "2026-12-15",
+        "asOf": "2026-12-17",
         "stale": false
       },
       {
         "id": "indices",
         "label": "KSE-100 index board",
         "kind": "live",
-        "asOf": "2026-12-15",
+        "asOf": "2026-12-17",
         "stale": false
       },
       {
         "id": "nccplFlows",
         "label": "NCCPL FIPI/LIPI flows",
         "kind": "live",
-        "asOf": "2026-12-14",
-        "stale": true
+        "asOf": "2026-12-17",
+        "stale": false
       },
       {
         "id": "disclosures",
         "label": "PUCARS disclosures",
         "kind": "live",
-        "asOf": "2026-12-15",
+        "asOf": "2026-12-17",
         "stale": false
       },
       {
         "id": "futures",
         "label": "Deliverable futures",
         "kind": "reference",
-        "asOf": "2026-12-15",
+        "asOf": "2026-12-17",
         "stale": false
       },
       {
@@ -369,7 +591,14 @@
         "id": "daily_alpha_brief",
         "label": "Daily alpha brief",
         "kind": "live",
-        "asOf": "2026-12-15",
+        "asOf": "2026-12-17",
+        "stale": false
+      },
+      {
+        "id": "coiling_watch",
+        "label": "Early coiling watch",
+        "kind": "reference",
+        "asOf": "2026-12-17",
         "stale": false
       },
       {
@@ -397,15 +626,15 @@
         "id": "futures_board",
         "label": "Futures snapshot",
         "kind": "reference",
-        "asOf": "2026-12-15",
+        "asOf": "2026-12-17",
         "stale": false
       },
       {
         "id": "flow_snapshot",
         "label": "NCCPL flow snapshot",
         "kind": "reference",
-        "asOf": "2026-12-14",
-        "stale": true
+        "asOf": "2026-12-17",
+        "stale": false
       },
       {
         "id": "seasonality_matrix",
